@@ -268,7 +268,7 @@ Fields include:
 - `azimuth` : Azimuth angle (in degrees)
 - `zenith` : Zenith angle (in degrees)
 
-### 4.2 `MoonSunData`
+#### 4.2 `MoonSunData`
 
 Returned by `get_sun_moon_datas`.
 
