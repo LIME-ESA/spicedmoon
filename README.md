@@ -29,7 +29,7 @@ The library offers **two complementary computation methodologies**:
 This method reproduces the workflow used in classic C/SPICE pipelines:
 a **temporary SPK kernel** (`custom.bsp`) is generated for the observer, which becomes a synthetic SPICE "body".
 Geometry is then computed using NAIF high-level routines like `subpnt` (INTERCEPT/ELLIPSOID), `subslr`, `spkezr`,
-or`pxform`, and local-level frames.
+or `pxform`, and local-level frames.
 
 This method uses fully SPICE-native geometry, but needs to generate temporary kernel files for the custom body,
 or use pre-existing ones.
@@ -38,7 +38,7 @@ or use pre-existing ones.
 
 A lightweight alternative that computes geometry via **pure vector mathematics**:
 
-SPK ephemerides are don via `spkpos`, and frame transformations via `pxform`, but ellipsoid intersections
+SPK ephemerides are done via `spkpos`, and frame transformations via `pxform`, but ellipsoid intersections
 are done analytically and lunar phase is computed from vector angles. This methodology
 works without temporary observer kernels.
 
@@ -280,10 +280,10 @@ Contains:
 
 ## Comparing both methods
 
-Under `tests/` one can see mulitple scripts useful to check result differences between methodologies
+Under `tests/` one can see multiple scripts useful to check result differences between methodologies
 and against results from external library (`ephem`, `pylunar`, etc.).
 
-Custom-Body and Direct-Geometry should the same results if performed as follows:
+Custom-Body and Direct-Geometry should give the same results if performed as follows:
 ```python
 from spicedmoon import get_moon_datas, get_moon_datas_llhs
 
