@@ -2,7 +2,7 @@
 Compare spicedmoon results against pylunar for several stations and UTC times.
 
 For each station and time, the test checks the azimuth, zenith, phase angle,
-Earth-Moon distance, sub-Earth selenographic coordinates and solar longitude
+Earth-Moon distance, sub-Earth selenographic coordinates, solar longitude and latitude
 returned by get_moon_datas against the corresponding pylunar and pyephem
 values, using the tolerances defined below.
 """
@@ -27,6 +27,7 @@ TOL_DOM_KM = 1.3
 TOL_LAT_DEG = 0.9
 TOL_LON_DEG = 0.85
 TOT_SUNLON_DEG = 0.25
+TOL_SUNLAT_DEG = 0.04
 
 STATIONS = {
     "Valladolid": (41.6636, -4.70583, 705.0),
@@ -62,6 +63,7 @@ class PyLunarData:
     latitude: float  # sub-earth geocentric latitude
     longitude: float  # sub-earth geocentric longitude
     solar_longitude: float
+    solar_latitude: float
 
 
 def _pylunar_az_zen_mpa(utc_time, lat, lon, alt) -> "PyLunarData":
@@ -89,6 +91,7 @@ def _pylunar_az_zen_mpa(utc_time, lat, lon, alt) -> "PyLunarData":
         mi.libration_lat(),
         mi.libration_lon(),
         sunlon,
+        mi.subsolar_lat(),
     )
     return data
 
@@ -130,4 +133,8 @@ def test_get_moon_datas_matches_pylunar(tmp_path):
             lon_sun_deg = md.lon_sun_rad * 180 / math.pi
             assert abs(lon_sun_deg - pdata.solar_longitude) < TOT_SUNLON_DEG, (
                 f"{station} {utc_time}: solar longitude {lon_sun_deg} != {pdata.solar_longitude}"
+            )
+            lat_sun_deg = md.lat_sun_rad * 180 / math.pi
+            assert abs(lat_sun_deg - pdata.solar_latitude) < TOL_SUNLAT_DEG, (
+                f"{station} {utc_time}: solar latitude {lat_sun_deg} != {pdata.solar_latitude}"
             )

@@ -7,7 +7,7 @@ ephem.Moon(observer) then provides topocentric azimuth and altitude, illuminated
 fraction, geocentric Earth-Moon distance, sub-Earth selenographic coordinates
 and solar colongitude directly, without using pylunar. The test checks
 azimuth, zenith (90 - altitude), signed phase angle, distance, libration
-latitude/longitude and solar longitude using the tolerances defined below.
+latitude/longitude, solar longitude and solar latitude using the tolerances defined below.
 """
 
 import math
@@ -30,6 +30,7 @@ TOL_DOM_KM = 1.3
 TOL_LAT_DEG = 0.9
 TOL_LON_DEG = 0.85
 TOL_SUNLON_DEG = 0.25
+TOL_SUNLAT_DEG = 0.04
 
 STATIONS = {
     "Valladolid": (41.6636, -4.70583, 705.0),
@@ -57,6 +58,7 @@ class EphemData:
     latitude: float
     longitude: float
     solar_longitude: float
+    solar_latitude: float
 
 
 def _ephem_values(utc_time, lat, lon, alt) -> "EphemData":
@@ -86,6 +88,7 @@ def _ephem_values(utc_time, lat, lon, alt) -> "EphemData":
         math.degrees(moon.libration_lat),
         math.degrees(moon.libration_long),
         sunlon,
+        math.degrees(moon.subsolar_lat),
     )
 
 
@@ -126,4 +129,8 @@ def test_get_moon_datas_matches_ephem(tmp_path):
             lon_sun_deg = md.lon_sun_rad * 180 / math.pi
             assert abs(lon_sun_deg - edata.solar_longitude) < TOL_SUNLON_DEG, (
                 f"{station} {utc_time}: solar longitude {lon_sun_deg} != {edata.solar_longitude}"
+            )
+            lat_sun_deg = md.lat_sun_rad * 180 / math.pi
+            assert abs(lat_sun_deg - edata.solar_latitude) < TOL_SUNLAT_DEG, (
+                f"{station} {utc_time}: solar latitude {lat_sun_deg} != {edata.solar_latitude}"
             )
