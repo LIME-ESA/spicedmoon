@@ -48,7 +48,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Documentation & tooling:
   - Added `docs/` with diagrams (e.g. package structure UML and images) and improved usage documentation.
   - Added `tests/` with comparison and regression scripts for lunar geometry (e.g. `comparator.py`, `night_calculator.py`, etc.).
-  - Added configuration for code quality tools (Black, Ruff, mypy, etc.) and pre-commit hooks.
+  - Added initial code quality configuration and pre-commit hooks (initially Black; later standardized on Ruff and mypy).
 
 ### Changed
 - **License**:
@@ -75,9 +75,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Direct-geometry functions now use **intercept-ellipsoid as the default** method for determining
     the intersection with the lunar reference ellipsoid.
 - **Backwards compatibility & deprecation**:
-  - Importing `spicedmoon.spicedmoon` is still supported, but now goes through the `spicedmoon.deprecated` shim.
-  - Accessing `spicedmoon.spicedmoon` emits a `FutureWarning`, and users are encouraged to import directly
-    from `spicedmoon` or the new submodules (`geometry`, `custombody.*`, etc.).
+  - Importing `spicedmoon.spicedmoon` is still supported through the `spicedmoon.spicedmoon` compatibility
+    shim, which re-exports the deprecated API from `spicedmoon.deprecated`.
+  - Importing or accessing `spicedmoon.spicedmoon` emits a `FutureWarning`, and users are encouraged to import
+    directly from `spicedmoon` or the new submodules (`geometry`, `custombody.*`, etc.).
 - **General cleanup**:
   - Improved type hints across the codebase.
   - Clarified docstrings and parameter names for the main public functions, especially distinguishing
@@ -92,7 +93,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Removed
 - **Monolithic internals**:
-  - The internal function `get_moon_datas_xyzs_no_zenith_azimuth(...)` has been removed.
+  - The internal function `get_moon_datas_xyzs_no_zenith_azimuth(...)` has been removed from the public API
+    (it remains available only through the `spicedmoon.deprecated` compatibility shim).
   - All direct-geometry computations now go through `get_moon_datas_xyzs(...)` or `get_moon_datas_llhs(...)`,
     which always returns a fully populated `MoonData` (including zenith and azimuth).
   - Several private helpers tied to the old monolithic `spicedmoon.spicedmoon` implementation have been
