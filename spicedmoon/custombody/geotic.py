@@ -1,16 +1,17 @@
 """
 Calculate lunar geometries for an earth-based new point.
 """
+
 import os
-from typing import List, Union
 from datetime import datetime
+from typing import List, Optional, Union
 
 import spiceypy as spice
 
-from ..types import MoonData
-from ..basics import furnsh_safer, dt_to_str, is_lunar_frame
-from .core import get_moon_datas_body_ellipsoid_id
+from ..basics import dt_to_str, furnsh_safer, is_lunar_frame
 from ..constants import BASIC_KERNELS, MOON_KERNELS
+from ..types import MoonData
+from .core import get_moon_datas_body_ellipsoid_id
 from .customkernel import (
     Location,
     create_custom_point_kernel,
@@ -83,8 +84,8 @@ class _EarthLocation(Location):
 def _create_earth_point_kernel(
     utc_times: List[str],
     kernels_path: str,
-    lat: int,
-    lon: int,
+    lat: float,
+    lon: float,
     altitude: float,
     id_code: int,
     custom_kernel_dir: str,
@@ -120,9 +121,7 @@ def _create_earth_point_kernel(
     for kernel in kernels:
         k_path = os.path.join(kernels_path, kernel)
         furnsh_safer(k_path)
-    obs = _EarthLocation(
-        id_code, utc_times, lat, lon, altitude, source_frame, target_frame
-    )
+    obs = _EarthLocation(id_code, utc_times, lat, lon, altitude, source_frame, target_frame)
     center = EARTH_ID_CODE
     create_custom_point_kernel(obs, center, custom_kernel_dir, target_frame)
     spice.kclear()
@@ -137,7 +136,7 @@ def get_moon_datas(
     correct_zenith_azimuth: bool = True,
     observer_frame: str = "ITRF93",
     earth_as_zenith_observer: bool = False,
-    custom_kernel_path: str = None,
+    custom_kernel_path: Optional[str] = None,
     ignore_bodvrd: bool = True,
     source_frame: str = "ITRF93",
     target_frame: str = "ITRF93",
@@ -164,16 +163,17 @@ def get_moon_datas(
     kernels_path : str
         Path where the SPICE kernels are stored
     correct_zenith_azimuth : bool
-        In case that it's calculated without using the extra kernels, the coordinates should be
-        corrected rotating them into the correct location.
+        If True, the calculated coordinates are rotated into the local SEZ frame using
+        `lat` and `lon`. If False, `observer_frame` is assumed to already be a local
+        SEZ frame and no rotation is applied. True by default.
     observer_frame : str
         Observer frame that will be used in the calculations of the azimuth and zenith.
     earth_as_zenith_observer : bool
         If True the Earth will be used as the observer for the zenith and azimuth calculation.
         Otherwise it will be the actual observer. By default is False.
-    custom_kernel_path: str
+    custom_kernel_path : Optional[str]
         Path of the kernel custom.bsp that will be edited by the library, not only read.
-        If none, it will be the same as kernels_path.
+        If None, it will be the same as kernels_path.
     ignore_bodvrd : bool
         Ignore the SPICE function bodvrd for the calculation of the Moon's radii and use the values
         1738.1 and 1736
@@ -186,7 +186,7 @@ def get_moon_datas(
     list of MoonData
         Moon data obtained from SPICE toolbox
     """
-    if custom_kernel_path == None:
+    if custom_kernel_path is None:
         custom_kernel_path = kernels_path
     id_code = EARTH_ID_CODE * 1000 + 100
     utc_times = dt_to_str(times)

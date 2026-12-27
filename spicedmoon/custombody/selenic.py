@@ -1,20 +1,21 @@
 """
 Calculate lunar geometries for an moon-based new point.
 """
+
 import os
-from typing import List, Union
 from datetime import datetime
+from typing import List, Optional, Union
 
 import spiceypy as spice
 
 from ..basics import (
-    furnsh_safer,
     dt_to_str,
+    furnsh_safer,
     get_radii_moon,
 )
-from .core import get_moon_datas_body_ellipsoid_id
-from ..constants import MOON_ID_CODE, BASIC_KERNELS, MOON_KERNELS
+from ..constants import BASIC_KERNELS, MOON_ID_CODE, MOON_KERNELS
 from ..types import MoonData
+from .core import get_moon_datas_body_ellipsoid_id
 from .customkernel import (
     Location,
     create_custom_point_kernel,
@@ -54,16 +55,14 @@ class _MoonLocation(Location):
         ----------
         point_id : int
             ID code that will be associated with the point on Moon's surface
+        utc_times : list of str
+            Times at which the lunar data will be calculated, in a valid UTC DateTime format
         lat : float
             Geographic latitude of the observer point
         lon : float
             Geographic longitude of the observer point
         altitude : float
             Altitude over the sea level in meters.
-        ets : np.ndarray
-            Array of TDB seconds from J2000 (et dates) of which the data will be taken
-        delta_t : float
-            TDB seconds between states
         source_frame : str
             Name of the frame to transform from.
         target_frame : str
@@ -90,8 +89,8 @@ class _MoonLocation(Location):
 def _create_moon_point_kernel(
     utc_times: List[str],
     kernels_path: str,
-    lat: int,
-    lon: int,
+    lat: float,
+    lon: float,
     altitude: float,
     id_code: int,
     custom_kernel_dir: str,
@@ -99,7 +98,7 @@ def _create_moon_point_kernel(
     source_frame: str = "MOON_ME",
     target_frame: str = "MOON_ME",
 ) -> None:
-    """Creates a SPK custom kernel file containing the data of a point on Earth's surface
+    """Creates a SPK custom kernel file containing the data of a point on Moon's surface
 
     Parameters
     ----------
@@ -152,7 +151,7 @@ def get_moon_datas_from_moon(
     kernels_path: str,
     correct_zenith_azimuth: bool = True,
     observer_frame: str = "MOON_ME",
-    custom_kernel_path: str = None,
+    custom_kernel_path: Optional[str] = None,
     ignore_bodvrd: bool = True,
     source_frame: str = "MOON_ME",
     target_frame: str = "MOON_ME",
@@ -179,13 +178,14 @@ def get_moon_datas_from_moon(
     kernels_path : str
         Path where the SPICE kernels are stored
     correct_zenith_azimuth : bool
-        In case that it's calculated without using the extra kernels, the coordinates should be
-        corrected rotating them into the correct location.
+        If True, the calculated coordinates are rotated into the local SEZ frame using
+        `lat` and `lon`. If False, `observer_frame` is assumed to already be a local
+        SEZ frame and no rotation is applied. True by default.
     observer_frame : str
         Observer frame that will be used in the calculations of the azimuth and zenith.
-    custom_kernel_path: str
+    custom_kernel_path : Optional[str]
         Path of the kernel custom.bsp that will be edited by the library, not only read.
-        If none, it will be the same as kernels_path.
+        If None, it will be the same as kernels_path.
     ignore_bodvrd : bool
         Ignore the SPICE function bodvrd for the calculation of the Moon's radii and use the values
         1738.1 and 1736
@@ -198,7 +198,7 @@ def get_moon_datas_from_moon(
     list of MoonData
         Moon data obtained from SPICE toolbox
     """
-    if custom_kernel_path == None:
+    if custom_kernel_path is None:
         custom_kernel_path = kernels_path
     id_code = MOON_ID_CODE * 1000 + 100
     utc_times = dt_to_str(times)

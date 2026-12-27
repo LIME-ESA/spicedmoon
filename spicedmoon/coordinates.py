@@ -1,10 +1,11 @@
 """
 Switch between planetographic and rectangular coordinates.
 """
+
 from typing import List, Tuple
 
-import spiceypy as spice
 import numpy as np
+import spiceypy as spice
 
 from .basics import is_lunar_frame
 
@@ -91,9 +92,7 @@ def to_planetographic_same_frame(
     return llh_list
 
 
-def _change_frames(
-    coords: np.ndarray, source_frame: str, target_frame: str, et: float
-) -> np.ndarray:
+def _change_frames(coords: np.ndarray, source_frame: str, target_frame: str, et: float) -> np.ndarray:
     moon_in_source = is_lunar_frame(source_frame)
     moon_in_target = is_lunar_frame(target_frame)
     # Pure rotation
@@ -162,7 +161,7 @@ def to_rectangular_multiple(
 
 
 def to_planetographic_multiple(
-    xyz_list: List[Tuple[float]],
+    xyz_list: List[Tuple[float, float, float]],
     body: str,
     ets: List[float],
     source_frame: str = "J2000",
