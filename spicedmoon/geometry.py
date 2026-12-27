@@ -21,8 +21,8 @@ from .coordinates import (
 from .types import MoonData
 
 
-def _get_sel_lon_lat_intercept(pos_moonref: np.ndarray):
-    m_eq_rad, m_pol_rad = get_radii_moon(ignore_bodvrd=True)
+def _get_sel_lon_lat_intercept(pos_moonref: np.ndarray, ignore_bodvrd: bool):
+    m_eq_rad, m_pol_rad = get_radii_moon(ignore_bodvrd)
     flattening = (m_eq_rad - m_pol_rad) / m_eq_rad
     x, y, z = pos_moonref
     # Intersection ray center-body with the moon ellipsoid
@@ -64,9 +64,9 @@ def _get_moon_data_xyzs(
     target_frame: str,
     angular_frame: str,
     intercept_ellipsoid: bool,
+    ignore_bodvrd: bool,
 ) -> MoonData:
     sun_pos_moonref, lightime = spice.spkpos("SUN", et, target_frame, "NONE", "MOON")
-    # sun_pos_satref, lighttime = spice.spkpos("SUN", et, source_frame, "NONE", "EARTH")
     # Input coordinates are Moon-centered if their source frame is lunar, otherwise Earth-centered.
     obs_body = "MOON" if is_lunar_frame(source_frame) else "EARTH"
     moon_pos_satref, lightime = spice.spkpos("MOON", et, source_frame, "NONE", obs_body)
@@ -79,8 +79,8 @@ def _get_moon_data_xyzs(
     sat_pos_moonref = spice.mxv(rotation, sat_pos_translate)
     # selenographic coordinates
     if intercept_ellipsoid:
-        sel_lon_sun, sel_lat_sun = _get_sel_lon_lat_intercept(sun_pos_moonref)
-        sel_lon_sat, sel_lat_sat = _get_sel_lon_lat_intercept(sat_pos_moonref)
+        sel_lon_sun, sel_lat_sun = _get_sel_lon_lat_intercept(sun_pos_moonref, ignore_bodvrd)
+        sel_lon_sat, sel_lat_sat = _get_sel_lon_lat_intercept(sat_pos_moonref, ignore_bodvrd)
     else:
         sel_lon_sun, sel_lat_sun = _get_sel_lon_lat_simple(sun_pos_moonref)
         sel_lon_sat, sel_lat_sat = _get_sel_lon_lat_simple(sat_pos_moonref)
@@ -134,12 +134,21 @@ def _get_moon_datas_xyzs(
     target_frame: str,
     angular_frame: str,
     intercept_ellipsoid: bool,
+    ignore_bodvrd: bool,
 ) -> List[MoonData]:
     utc_times = dt_to_str(dts)
     mds = []
     for xyz, dt in zip(xyzs, utc_times):
         et = spice.str2et(dt)
-        md = _get_moon_data_xyzs(xyz, et, source_frame, target_frame, angular_frame, intercept_ellipsoid)
+        md = _get_moon_data_xyzs(
+            xyz,
+            et,
+            source_frame,
+            target_frame,
+            angular_frame,
+            intercept_ellipsoid,
+            ignore_bodvrd,
+        )
         mds.append(md)
     return mds
 
@@ -152,6 +161,7 @@ def get_moon_datas_xyzs(
     target_frame: str = "MOON_ME",
     angular_frame: str = "ITRF93",
     intercept_ellipsoid: bool = True,
+    ignore_bodvrd: bool = True,
 ) -> List[MoonData]:
     """Calculation of needed Moon data from SPICE toolbox, without using intermediate custom kernels.
 
@@ -180,6 +190,9 @@ def get_moon_datas_xyzs(
         ellipsoid (SPICE "INTERCEPT/ELLIPSOID" behavior).
         If False, they correspond to the angular direction of the observer as seen
         from the Moon center, without intersecting the lunar surface.
+    ignore_bodvrd : bool
+        Ignore the SPICE function bodvrd for the calculation of the Moon's radii and use
+        `spicedmoon` default lunar radii values, which are more accurate. True by default.
     Returns
     -------
     list of MoonData
@@ -190,7 +203,15 @@ def get_moon_datas_xyzs(
     for kernel in kernels:
         k_path = os.path.join(kernels_path, kernel)
         furnsh_safer(k_path)
-    mds = _get_moon_datas_xyzs(xyzs, dts, source_frame, target_frame, angular_frame, intercept_ellipsoid)
+    mds = _get_moon_datas_xyzs(
+        xyzs,
+        dts,
+        source_frame,
+        target_frame,
+        angular_frame,
+        intercept_ellipsoid,
+        ignore_bodvrd,
+    )
     spice.kclear()
     return mds
 
@@ -205,6 +226,7 @@ def get_moon_datas_llhs(
     target_frame: str = "MOON_ME",
     angular_frame: str = "ITRF93",
     intercept_ellipsoid: bool = True,
+    ignore_bodvrd: bool = True,
 ) -> List[MoonData]:
     """Calculation of needed Moon data from SPICE toolbox, without using intermediate custom kernels.
     Accepts planetographic coordinates, that will be internally transformed into rectangular ones.
@@ -238,6 +260,9 @@ def get_moon_datas_llhs(
         ellipsoid (SPICE "INTERCEPT/ELLIPSOID" behavior).
         If False, they correspond to the angular direction of the observer as seen
         from the Moon center, without intersecting the lunar surface.
+    ignore_bodvrd : bool
+        Ignore the SPICE function bodvrd for the calculation of the Moon's radii and use
+        `spicedmoon` default lunar radii values, which are more accurate. True by default.
     Returns
     -------
     list of MoonData
@@ -261,6 +286,7 @@ def get_moon_datas_llhs(
         target_frame,
         angular_frame,
         intercept_ellipsoid,
+        ignore_bodvrd,
     )
     spice.kclear()
     return mds
