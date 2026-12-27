@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 from datetime import datetime, timedelta
-from typing import List, Tuple
+from typing import List
 
 import matplotlib
 import matplotlib.pyplot as plt
@@ -9,12 +9,6 @@ matplotlib.use("TkAgg")
 
 
 import spicedmoon as spm
-
-
-def _decdeg2dms(dd: float) -> Tuple[int, int, int]:
-    mnt, sec = divmod(dd * 3600, 60)
-    deg, mnt = divmod(mnt, 60)
-    return int(deg), int(mnt), int(sec)
 
 
 def datetime_range(start, end, delta):

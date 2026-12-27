@@ -20,10 +20,10 @@ import spicedmoon as spm
 KERNELS_PATH = Path(os.environ.get("SPICEDMOON_KERNELS", "kernels"))
 SYNODIC_CYCLE = 29.530588853
 
-TOL_AZ_DEG = 4.11
-TOL_ZE_DEG = 2
-TOL_MPA_DEG = 1
-TOL_DOM_KM = 150
+TOL_AZ_DEG = 0.04
+TOL_ZE_DEG = 0.02
+TOL_MPA_DEG = 0.95
+TOL_DOM_KM = 1.3
 TOL_LAT_DEG = 0.9
 TOL_LON_DEG = 0.85
 TOT_SUNLON_DEG = 0.25
@@ -46,9 +46,11 @@ TIMES = [
 
 
 def _decdeg2dms(dd: float):
-    mnt, sec = divmod(dd * 3600, 60)
-    deg, mnt = divmod(mnt, 60)
-    return int(deg), int(mnt), int(sec)
+    sign = -1 if dd < 0 else 1
+    total_seconds = round(abs(dd) * 3600)
+    deg, remainder = divmod(total_seconds, 3600)
+    mnt, sec = divmod(remainder, 60)
+    return sign * deg, mnt, sec
 
 
 @dataclass

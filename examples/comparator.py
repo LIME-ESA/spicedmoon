@@ -25,9 +25,11 @@ def _decdeg2dms(dd: float) -> Tuple[int, int, int]:
     sec : int
         Seconds.
     """
-    mnt, sec = divmod(dd * 3600, 60)
-    deg, mnt = divmod(mnt, 60)
-    return int(deg), int(mnt), int(sec)
+    sign = -1 if dd < 0 else 1
+    total_seconds = round(abs(dd) * 3600)
+    deg, remainder = divmod(total_seconds, 3600)
+    mnt, sec = divmod(remainder, 60)
+    return sign * deg, mnt, sec
 
 
 def main():
