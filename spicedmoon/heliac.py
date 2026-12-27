@@ -11,6 +11,7 @@ import spiceypy as spice
 
 from .basics import dt_to_str, furnsh_safer, get_radii_moon
 from .constants import BASIC_KERNELS, MOON_KERNELS
+from .coordinates import limit_planetographic
 from .types import MoonSunData
 
 
@@ -47,19 +48,7 @@ def get_sun_moon_data(
     dist_sun_moon_km = np.sqrt(state[0] ** 2 + state[1] ** 2 + state[2] ** 2)
     dist_sun_moon_au = spice.convrt(dist_sun_moon_km, "KM", "AU")
 
-    limit_lat_rad = np.pi / 2
-    limit_lon_rad = np.pi
-    if lat_sun_rad > limit_lat_rad:
-        lat_sun_rad = limit_lat_rad + (limit_lat_rad - lat_sun_rad)
-        lon_sun_rad -= limit_lon_rad
-    elif lat_sun_rad < -limit_lat_rad:
-        lat_sun_rad = -limit_lat_rad - (limit_lat_rad + lat_sun_rad)
-        lon_sun_rad += limit_lon_rad
-
-    while lon_sun_rad > limit_lon_rad:
-        lon_sun_rad -= limit_lon_rad * 2
-    while lon_sun_rad < -limit_lon_rad:
-        lon_sun_rad += limit_lon_rad * 2
+    lat_sun_rad, lon_sun_rad = limit_planetographic(lat_sun_rad, lon_sun_rad, np.pi / 2, np.pi)
 
     return MoonSunData(lon_sun_rad, lat_sun_rad, dist_sun_moon_km, dist_sun_moon_au)
 
