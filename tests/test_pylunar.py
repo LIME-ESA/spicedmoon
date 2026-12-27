@@ -1,3 +1,12 @@
+"""
+Compare spicedmoon results against pylunar for several stations and UTC times.
+
+For each station and time, the test checks the azimuth, zenith, phase angle,
+Earth-Moon distance, sub-Earth selenographic coordinates and solar longitude
+returned by get_moon_datas against the corresponding pylunar and pyephem
+values, using the tolerances defined below.
+"""
+
 import math
 import os
 from dataclasses import dataclass
