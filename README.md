@@ -27,7 +27,7 @@ The library offers **two complementary computation methodologies**:
 ### 1. Custom-Body Method (Custom Kernel Based)
 
 This method reproduces the workflow used in classic C/SPICE pipelines:
-a **temporary SPK and frame kernel** is generated for the observer, which becomes a synthetic SPICE "body".
+a **temporary SPK kernel** (`custom.bsp`) is generated for the observer, which becomes a synthetic SPICE "body".
 Geometry is then computed using NAIF high-level routines like `subpnt` (INTERCEPT/ELLIPSOID), `subslr`, `spkezr`,
 or`pxform`, and local-level frames.
 
