@@ -261,6 +261,7 @@ Fields include:
 - `dist_sun_moon_km` : Distance between the Sun and the Moon (in kilometers)
 - `dist_obs_moon` : Distance between the Observer and the Moon (in kilometers)
 - `lon_sun_rad` : Selenographic longitude of the Sun (in radians)
+- `lat_sun_rad` : Selenographic latitude of the Sun (in radians)
 - `lat_obs` : Selenographic latitude of the observer (in degrees)
 - `lon_obs` : Selenographic longitude of the observer (in degrees)
 - `mpa_deg` : Moon phase angle (in degrees)

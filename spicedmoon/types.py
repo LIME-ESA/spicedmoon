@@ -20,6 +20,8 @@ class MoonData:
         Distance between the Observer and the Moon (in kilometers)
     lon_sun_rad : float
         Selenographic longitude of the Sun (in radians)
+    lat_sun_rad : float
+        Selenographic latitude of the Sun (in radians)
     lat_obs : float
         Selenographic latitude of the observer (in degrees)
     lon_obs : float
