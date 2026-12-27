@@ -288,12 +288,13 @@ from spicedmoon import get_moon_datas, get_moon_datas_llhs
 
 # lat & lon are floats with the geographic coordinates in decimal degrees
 # alt is a float with the altitude over sea-level in meters
-# dts_str is a str with the date&time in a SPICE-compatible format
-# kpath is a str with pointing to the kernels directory path
-mds = get_moon_datas(lat, lon, alt, dts_str, kpath, earth_as_zenith_observer=False)
+# times is a list of str with dates&times in a SPICE-compatible format
+# kpath is a str pointing to the kernels directory path
+times = ["2025-01-10 00:00:00"]
+mds = get_moon_datas(lat, lon, alt, times, kpath, earth_as_zenith_observer=False)
 mds = get_moon_datas_llhs(
-    [(lat, lon, alt / 1000) for _ in range(len(dts_str))],
-    dts_str,
+    [(lat, lon, alt / 1000) for _ in range(len(times))],
+    times,
     kpath,
 )
 ```
