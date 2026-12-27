@@ -101,15 +101,15 @@ Computes lunar geometry from **planetographic coordinates** (latitude, longitude
 ```python
 from spicedmoon import get_moon_datas_llhs
 
-llhs = [(40.0, -3.5, 0.7)]        # (lat, lon, height_km)
+llhs = [(40.0, -3.5, 0.7)]  # (lat, lon, height_km)
 times = ["2025-01-10 00:00:00"]
 kernels_path = "/path/to/kernels"
 
 md = get_moon_datas_llhs(llhs, times, kernels_path)[0]
 
-print(md.lon_obs, md.lat_obs) # Observer's selenographic longitude and latitude in degrees
+print(md.lon_obs, md.lat_obs)  # Observer's selenographic longitude and latitude in degrees
 # 1.4414527418916223 -5.396883424855335
-print(md.azimuth, md.zenith) # Azimuth and zenith of the target in degrees. Az is measured from North towards East.
+print(md.azimuth, md.zenith)  # Azimuth and zenith of the target in degrees. Az is measured from North towards East.
 # 265.02364998605594 45.359639487448284
 print(md.mpa_deg)  # signed moon phase angle in degrees
 # -51.31044215492803
@@ -125,14 +125,14 @@ Useful when your application already works with Earth-fixed or inertial position
 ```python
 from spicedmoon import get_moon_datas_xyzs
 
-xyz = [(4510.0, 3480.0, 4060.0)]     # km, in source frame (default: J2000)
+xyz = [(4510.0, 3480.0, 4060.0)]  # km, in source frame (default: J2000)
 times = ["2025-01-10 00:00:00"]
 kernels_path = "/path/to/kernels"
 
 md = get_moon_datas_xyzs(xyz, times, kernels_path)[0]
-print(md.lon_obs, md.lat_obs) # Observer's selenographic longitude and latitude in degrees
+print(md.lon_obs, md.lat_obs)  # Observer's selenographic longitude and latitude in degrees
 # 2.321034649559275 -5.3589043558009095
-print(md.lon_sun_rad, md.lat_sun_rad) # Sun's selenographic longitude and latitude in radians
+print(md.lon_sun_rad, md.lat_sun_rad)  # Sun's selenographic longitude and latitude in radians
 # 0.9199491298659819 -0.02542042276583308
 print(md.mpa_deg)  # signed moon phase angle in degrees
 # -50.433894317010626
@@ -161,14 +161,14 @@ from spicedmoon import get_moon_datas
 
 lat = 40.0
 lon = -3.5
-alt_m = 700     # altitude in meters here
+alt_m = 700  # altitude in meters here
 times = ["2025-01-10 00:00:00"]
-kernels_path="/path/to/kernels"
+kernels_path = "/path/to/kernels"
 
 md = get_moon_datas(lat, lon, alt_m, times, kernels_path)[0]
-print(md.lon_obs, md.lat_obs) # Observer's selenographic longitude and latitude in degrees
+print(md.lon_obs, md.lat_obs)  # Observer's selenographic longitude and latitude in degrees
 # 1.4414527418916219 -5.396888519065468
-print(md.azimuth, md.zenith) # Azimuth and zenith of the target in degrees. Az is measured from North towards East.
+print(md.azimuth, md.zenith)  # Azimuth and zenith of the target in degrees. Az is measured from North towards East.
 # 265.02364998605594 45.359639487448284
 print(md.mpa_deg)  # signed moon phase angle in degrees
 # -51.31044215492803
@@ -186,7 +186,7 @@ This frame must be present in the custom extra kernel files.
 ```python
 from spicedmoon import get_moon_datas_from_extra_kernels
 
-times = ["2025-01-10 00:00:00"],
+times = ["2025-01-10 00:00:00"]
 kernels_path = "/path/to/kernels"
 
 md = get_moon_datas_from_extra_kernels(
@@ -218,9 +218,9 @@ times = ["2025-01-10 00:00:00"]
 kernels_path = "/path/to/kernels"
 
 md = get_moon_datas_from_moon(lat, lon, alt_m, times, kernels_path)[0]
-print(md.lon_obs, md.lat_obs) # Observer's selenographic longitude and latitude in degrees
+print(md.lon_obs, md.lat_obs)  # Observer's selenographic longitude and latitude in degrees
 # 44.999999999999986 10.000144376768828
-print(md.azimuth, md.zenith) # Azimuth and zenith of the target in degrees. Az is measured from North towards East.
+print(md.azimuth, md.zenith)  # Azimuth and zenith of the target in degrees. Az is measured from North towards East.
 # 180.0 19.97647138243788
 print(md.mpa_deg)  # signed moon phase angle in degrees
 # -13.767196747269022
@@ -242,9 +242,11 @@ times = ["2025-01-10 00:00:00"]
 kernels_path = "/path/to/kernels"
 
 msd = get_sun_moon_datas(times, kernels_path)[0]
-print(msd.lon_sun_rad, msd.lat_sun_rad) # Sun's selenographic longitude and latitude in radians
+print(msd.lon_sun_rad, msd.lat_sun_rad)  # Sun's selenographic longitude and latitude in radians
 # 0.9199491298659819 -0.025420447501053357
-print(msd.dist_sun_moon_km, msd.dist_sun_moon_au) # Distance between the Sun and the Moon in kilometers and in astronomical units
+print(
+    msd.dist_sun_moon_km, msd.dist_sun_moon_au
+)  # Distance between the Sun and the Moon in kilometers and in astronomical units
 # 147349561.92390758 0.9849709846767327
 ```
 
@@ -283,13 +285,12 @@ and against results from external library (`ephem`, `pylunar`, etc.).
 Custom-Body and Direct-Geometry should the same results if performed as follows:
 ```python
 from spicedmoon import get_moon_datas, get_moon_datas_llhs
+
 # lat & lon are floats with the geographic coordinates in decimal degrees
 # alt is a float with the altitude over sea-level in meters
 # dts_str is a str with the date&time in a SPICE-compatible format
 # kpath is a str with pointing to the kernels directory path
-mds = get_moon_datas(
-    lat, lon, alt, dts_str, kpath, earth_as_zenith_observer=False
-)
+mds = get_moon_datas(lat, lon, alt, dts_str, kpath, earth_as_zenith_observer=False)
 mds = get_moon_datas_llhs(
     [(lat, lon, alt / 1000) for _ in range(len(dts_str))],
     dts_str,
