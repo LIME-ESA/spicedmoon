@@ -124,6 +124,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 Initial version that serves as the baseline for tracking changes in the change log.
 
 
-[unreleased]: https://github.com/GOA-UVa/spicedmoon/compare/v1.1.0...HEAD
-[1.1.0]: https://github.com/GOA-UVa/spicedmoon/compare/v1.0.13...v1.1.0
-[1.0.13]: https://github.com/GOA-UVa/spicedmoon/releases/tag/v1.0.13
+[unreleased]: https://github.com/LIME-ESA/spicedmoon/compare/v1.1.0...HEAD
+[1.1.0]: https://github.com/LIME-ESA/spicedmoon/compare/v1.0.13...v1.1.0
+[1.0.13]: https://github.com/LIME-ESA/spicedmoon/releases/tag/v1.0.13

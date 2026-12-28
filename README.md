@@ -4,8 +4,8 @@
 
 <br />
 <div align="center">
-  <a href="https://github.com/goa-uva/spicedmoon">
-    <img src="https://raw.githubusercontent.com/GOA-UVa/spicedmoon/master/docs/images/spicedmoon_logo.png" alt="spicedmoon logo" height="80" style="height: 80px !important;">
+  <a href="https://github.com/LIME-ESA/spicedmoon">
+    <img src="https://raw.githubusercontent.com/LIME-ESA/spicedmoon/master/docs/images/spicedmoon_logo.png" alt="spicedmoon logo" height="80" style="height: 80px !important;">
   </a>
   <h3 align="center">spicedmoon</h3>
   <p align="center">
@@ -302,7 +302,7 @@ mds = get_moon_datas_llhs(
 
 In the following figure we can see that the relative differences are extremely low.
 
-![Relative Differences: Custom-Body VS Direct-Geometry](https://raw.githubusercontent.com/GOA-UVa/spicedmoon/master/docs/images/custombody_directgeom.png)
+![Relative Differences: Custom-Body VS Direct-Geometry](https://raw.githubusercontent.com/LIME-ESA/spicedmoon/master/docs/images/custombody_directgeom.png)
 
 
 ## Structure
@@ -310,7 +310,7 @@ In the following figure we can see that the relative differences are extremely l
 The package is divided in multiple submodules, each dealing with different calculations
 and functionalities. Its structure can be represented in a UML diagram:
 
-![UML diagram](https://raw.githubusercontent.com/GOA-UVa/spicedmoon/master/docs/images/package_structure.png)
+![UML diagram](https://raw.githubusercontent.com/LIME-ESA/spicedmoon/master/docs/images/package_structure.png)
 
 
 ## Authors
@@ -332,9 +332,9 @@ Distributed under the LGPL-v3 License. See [LGPL v3](./LICENSE) for more informa
 - Annex, A. M., Pearson, B., Seignovert, B., Carcich, B. T., Eichhorn, H., Mapel, J. A., von Forstner, J. L., Freiherr, McAuliffe, J., Diaz del Rio, J., Berry, K. L., Aye, Klaus-Michael A., Stefko, M. and de Val-Borro, M., Kulumani, S. & Murakami, S. (2020). SpiceyPy: a Pythonic Wrapper for the SPICE Toolkit. *Journal of Open Source Software, 5*(46), 2050, https://doi.org/10.21105/joss.02050
 
 
-[stars-shield]: https://img.shields.io/github/stars/goa-uva/spicedmoon.svg?style=for-the-badge
-[stars-url]: https://github.com/goa-uva/spicedmoon/stargazers
-[version-shield]: https://img.shields.io/github/v/tag/goa-uva/spicedmoon?style=for-the-badge
-[version-url]: https://github.com/goa-uva/spicedmoon/tags
-[license-shield]: https://img.shields.io/github/license/goa-uva/spicedmoon.svg?style=for-the-badge
-[license-url]: https://github.com/goa-uva/spicedmoon/blob/master/LICENSE
+[stars-shield]: https://img.shields.io/github/stars/LIME-ESA/spicedmoon.svg?style=for-the-badge
+[stars-url]: https://github.com/LIME-ESA/spicedmoon/stargazers
+[version-shield]: https://img.shields.io/github/v/tag/LIME-ESA/spicedmoon?style=for-the-badge
+[version-url]: https://github.com/LIME-ESA/spicedmoon/tags
+[license-shield]: https://img.shields.io/github/license/LIME-ESA/spicedmoon.svg?style=for-the-badge
+[license-url]: https://github.com/LIME-ESA/spicedmoon/blob/master/LICENSE

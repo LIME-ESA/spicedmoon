@@ -60,9 +60,9 @@ dev = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/GOA-UVa/spicedmoon"
-Repository = "https://github.com/GOA-UVa/spicedmoon.git"
-Issues = "https://github.com/GOA-UVa/spicedmoon/issues"
+Homepage = "https://github.com/LIME-ESA/spicedmoon"
+Repository = "https://github.com/LIME-ESA/spicedmoon.git"
+Issues = "https://github.com/LIME-ESA/spicedmoon/issues"
 
 [tool.setuptools.packages.find]
 where = [""]
