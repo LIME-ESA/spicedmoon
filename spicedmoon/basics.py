@@ -155,4 +155,4 @@ def get_radii(body: str, ignore_bodvrd: bool = True) -> Tuple[float, float]:
     elif not ignore_bodvrd:
         _, radii = spice.bodvrd(body, "RADII", 3)
         return radii[0], radii[2]
-    raise NotImplementedError('With `ignore_bodvrd`=True `body` must be eithr "MOON" or "EARTH"')
+    raise NotImplementedError('With `ignore_bodvrd`=True `body` must be either "MOON" or "EARTH"')
