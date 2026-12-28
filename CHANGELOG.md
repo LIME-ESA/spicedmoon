@@ -9,6 +9,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [unreleased] - yyyy-mm-dd
 
+### Added
+- Exported public coordinate conversion helpers at package level:
+  `to_rectangular_same_frame`, `to_planetographic_same_frame`, `to_rectangular_multiple`
+  and `to_planetographic_multiple`. They accept `kernels_path` and load/unload kernels
+  before delegating to the pre-existing internal `_to_*` implementations, which expect kernels to
+  already be loaded.
+
+### Changed
+- Coordinate conversions now obtain Earth and Moon radii through `basics.get_radii(...)`
+  using the package constants by default (`ignore_bodvrd=True`) instead of calling
+  SPICE `bodvrd` directly. `ignore_bodvrd=False` is still available to use the loaded PCK.
+  - Earth radii are now provided by `basics.get_radii_earth(...)` using the package
+    constants `constants.EARTH_EQ_RAD` and `constants.EARTH_POL_RAD`.
+
 ### Fixed
 - `coordinates._change_frames` only worked with same-body and earth to moon, now moon to earth works too
 - `basics._is_dt_tz_aware` returned the inverted result. Warnings are now correctly emitted
