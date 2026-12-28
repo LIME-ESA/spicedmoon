@@ -14,9 +14,9 @@ from .angular import get_phase_sign, get_zn_az
 from .basics import dt_to_str, furnsh_safer, get_radii_moon, is_lunar_frame
 from .constants import BASIC_KERNELS, MOON_KERNELS
 from .coordinates import (
+    _to_planetographic_multiple,
+    _to_rectangular_multiple,
     limit_planetographic,
-    to_planetographic_multiple,
-    to_rectangular_multiple,
 )
 from .types import MoonData
 
@@ -94,7 +94,7 @@ def _get_moon_data_xyzs(
     # zn az
     ang_rotation = spice.pxform(source_frame, angular_frame, et)
     sat_pos_angref = spice.mxv(ang_rotation, sat_pos_translate)
-    plt = to_planetographic_multiple(
+    plt = _to_planetographic_multiple(
         [xyz],
         obs_body,
         [et],
@@ -276,7 +276,7 @@ def get_moon_datas_llhs(
         furnsh_safer(k_path)
     ets = spice.str2et(utc_times)
     xyzs = [
-        to_rectangular_multiple([llh], body, [et], source_planetographic_frame, source_rectangular_frame)[0]
+        _to_rectangular_multiple([llh], body, [et], source_planetographic_frame, source_rectangular_frame)[0]
         for llh, et in zip(llhs, ets)
     ]
     mds = _get_moon_datas_xyzs(
