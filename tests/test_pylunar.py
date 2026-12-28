@@ -138,3 +138,40 @@ def test_get_moon_datas_matches_pylunar(tmp_path):
             assert abs(lat_sun_deg - pdata.solar_latitude) < TOL_SUNLAT_DEG, (
                 f"{station} {utc_time}: solar latitude {lat_sun_deg} != {pdata.solar_latitude}"
             )
+
+
+def test_get_moon_datas_direct_geom_matches_pylunar():
+    for station, (lat, lon, alt) in STATIONS.items():
+        mds = spm.get_moon_datas_llhs(
+            [[lat, lon, alt / 1000] for _ in TIMES],
+            TIMES,
+            str(KERNELS_PATH),
+        )
+        for utc_time, md in zip(TIMES, mds):
+            pdata = _pylunar_az_zen_mpa(utc_time, lat, lon, alt)
+            assert _angle_diff(md.azimuth, pdata.azimuth) < TOL_AZ_DEG, (
+                f"{station} {utc_time}: azimuth {md.azimuth} != {pdata.azimuth}"
+            )
+            assert abs(md.zenith - pdata.zenith) < TOL_ZE_DEG, (
+                f"{station} {utc_time}: zenith {md.zenith} != {pdata.zenith}"
+            )
+            assert abs(md.mpa_deg - pdata.mpa) < TOL_MPA_DEG, (
+                f"{station} {utc_time}: phase angle {md.mpa_deg} != {pdata.mpa}"
+            )
+            assert abs(md.dist_obs_moon - pdata.earth_distance) < TOL_DOM_KM, (
+                f"{station} {utc_time}: earth-moon distance {md.dist_obs_moon} != {pdata.earth_distance}"
+            )
+            assert abs(md.lat_obs - pdata.latitude) < TOL_LAT_DEG, (
+                f"{station} {utc_time}: latitude {md.lat_obs} != {pdata.latitude}"
+            )
+            assert abs(md.lon_obs - pdata.longitude) < TOL_LON_DEG, (
+                f"{station} {utc_time}: longitude {md.lon_obs} != {pdata.longitude}"
+            )
+            lon_sun_deg = md.lon_sun_rad * 180 / math.pi
+            assert abs(lon_sun_deg - pdata.solar_longitude) < TOT_SUNLON_DEG, (
+                f"{station} {utc_time}: solar longitude {lon_sun_deg} != {pdata.solar_longitude}"
+            )
+            lat_sun_deg = md.lat_sun_rad * 180 / math.pi
+            assert abs(lat_sun_deg - pdata.solar_latitude) < TOL_SUNLAT_DEG, (
+                f"{station} {utc_time}: solar latitude {lat_sun_deg} != {pdata.solar_latitude}"
+            )

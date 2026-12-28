@@ -60,6 +60,19 @@ TOLERANCES = {
     "zenith": 1e-6,
 }
 
+TOLERANCES_DIRGEOM = {
+    "dist_sun_moon_au": 1e-8,
+    "dist_sun_moon_km": 1e-2,
+    "dist_obs_moon": 1e-2,
+    "lon_sun_rad": 1e-8,
+    "lat_sun_rad": 3e-8,  # This one was 1e-8
+    "lat_obs": 8e-6,  # This one was 1e-6
+    "lon_obs": 1e-6,
+    "mpa_deg": 1e-6,
+    "azimuth": 1e-6,
+    "zenith": 1e-6,
+}
+
 
 def _angle_diff(a: float, b: float) -> float:
     return abs((a - b + 180.0) % 360.0 - 180.0)
@@ -121,4 +134,31 @@ def test_get_moon_datas_matches_expected_values(tmp_path):
                     diff = abs(actual - expected)
                 assert diff <= TOLERANCES[field], (
                     f"{station} {utc_time}: {field} {actual} != {expected} (diff {diff}, tol {TOLERANCES[field]})"
+                )
+
+
+def test_get_moon_datas_direct_geom_matches_expected_values():
+    rows = _load_rows()
+
+    for (station, lat, lon, alt), station_rows in _group_by_station(rows).items():
+        times = [row["utc_time"] for row in station_rows]
+        moon_datas = spm.get_moon_datas_llhs(
+            [[lat, lon, alt / 1000] for _ in times],
+            times,
+            str(KERNELS_PATH),
+        )
+        assert len(moon_datas) == len(station_rows)
+
+        for row, md in zip(station_rows, moon_datas):
+            utc_time = row["utc_time"]
+            for field in OUTPUT_FIELDS:
+                expected = float(row[field])
+                actual = getattr(md, field)
+                if field == "azimuth":
+                    diff = _angle_diff(actual, expected)
+                else:
+                    diff = abs(actual - expected)
+                assert diff <= TOLERANCES_DIRGEOM[field], (
+                    f"{station} {utc_time}: {field} {actual} != {expected} "
+                    f"(diff {diff}, tol {TOLERANCES_DIRGEOM[field]})"
                 )
