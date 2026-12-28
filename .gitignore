@@ -1,6 +1,6 @@
 .venv
 dist
-kernels
+kernels/custom.bsp
 *egg-info
 *temp*
 __pycache__

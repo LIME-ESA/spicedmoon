@@ -15,6 +15,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   and `to_planetographic_multiple`. They accept `kernels_path` and load/unload kernels
   before delegating to the pre-existing internal `_to_*` implementations, which expect kernels to
   already be loaded.
+- SPICE `kernels` directory added at repository root for tests and examples; excluded
+  from Python packages.
 
 ### Changed
 - Coordinate conversions now obtain Earth and Moon radii through `basics.get_radii(...)`
