@@ -7,7 +7,7 @@ from typing import List, Tuple
 import numpy as np
 import spiceypy as spice
 
-from .basics import is_lunar_frame
+from .basics import get_radii, is_lunar_frame
 
 
 def to_rectangular_same_frame(
@@ -31,9 +31,7 @@ def to_rectangular_same_frame(
     pos: list of list of float
         Each inner list has 3 values: The rectangular coordinates in kilometers.
     """
-    _, radios = spice.bodvrd(body, "RADII", 3)
-    eq_rad = radios[0]  # Equatorial Radius
-    pol_rad = radios[2]  # Polar radius
+    eq_rad, pol_rad = get_radii(body, True)
     flattening = (eq_rad - pol_rad) / eq_rad
     poss_iaus = []
     for llh in latlonheights:
@@ -46,7 +44,6 @@ def to_rectangular_same_frame(
             flattening,
         )
         poss_iaus.append(pos_iau)
-    poss_iaus = list(map(lambda n: n, poss_iaus))
     return poss_iaus
 
 
@@ -71,9 +68,7 @@ def to_planetographic_same_frame(
         - lon: Longitude in decimal degrees
         - hhh: Height (distance to surface) in kilometers
     """
-    _, radii = spice.bodvrd(body, "RADII", 3)
-    eq_rad = radii[0]  # Equatorial Radius
-    pol_rad = radii[2]  # Polar radius
+    eq_rad, pol_rad = get_radii(body, True)
     flattening = (eq_rad - pol_rad) / eq_rad
     llh_list = []
     for xyz in xyz_list:

@@ -8,7 +8,7 @@ from typing import List, Optional, Union
 
 import spiceypy as spice
 
-from ..basics import dt_to_str, furnsh_safer, is_lunar_frame
+from ..basics import dt_to_str, furnsh_safer, get_radii_earth, is_lunar_frame
 from ..constants import BASIC_KERNELS, MOON_KERNELS
 from ..types import MoonData
 from .core import get_moon_datas_body_ellipsoid_id
@@ -65,8 +65,7 @@ class _EarthLocation(Location):
         target_frame : str
             Name of the frame which the location will be referencing.
         """
-        eq_rad = 6378.1366  # Earth equatorial radius
-        pol_rad = 6356.7519  # Earth polar radius
+        eq_rad, pol_rad = get_radii_earth(True)
         super().__init__(
             point_id,
             utc_times,
