@@ -17,6 +17,11 @@ def _load_kernels(kernels_path: str) -> None:
         furnsh_safer(os.path.join(kernels_path, kernel))
 
 
+def _validate_same_lengths(positions, ets) -> None:
+    if len(positions) != len(ets):
+        raise ValueError("`positions` and `ets` must have the same length")
+
+
 def _to_rectangular_same_frame(
     latlonheights: List[Tuple[float, float, float]],
     body: str,
@@ -140,7 +145,8 @@ def _to_rectangular_multiple(
     body : str
         Name of the standard body the coordinates system references.
     ets : list of float
-        Timestamps at which the positions coordinates are being changed.
+        Timestamps at which the positions coordinates are being changed. Must have the
+        same length as the positions list.
     source_frame : str
         Original reference frame `xyz_list` is on.
     target_frame : str
@@ -148,11 +154,19 @@ def _to_rectangular_multiple(
     ignore_bodvrd : bool
         If True, use the package radii constants instead of SPICE's `bodvrd`.
 
+    Raises
+    ------
+    ValueError
+        If the positions list and `ets` have different lengths.
+
     Returns
     -------
     pos : list of list of float
         Each inner list has 3 values: The rectangular coordinates in kilometers.
     """
+    _validate_same_lengths(latlonheights, ets)
+    if not latlonheights:
+        return []
     eq_rad, pol_rad = get_radii(body, ignore_bodvrd)
     flattening = (eq_rad - pol_rad) / eq_rad
     poss_iaus = []
@@ -186,13 +200,19 @@ def _to_planetographic_multiple(
     body : str
         Name of the standard body the coordinates system references.
     ets : list of float
-        Timestamps at which the positions coordinates are being changed.
+        Timestamps at which the positions coordinates are being changed. Must have the
+        same length as the positions list.
     source_frame : str
         Original reference frame `xyz_list` is on.
     target_frame : str
         Target reference frame output will be on.
     ignore_bodvrd : bool
         If True, use the package radii constants instead of SPICE's `bodvrd`.
+
+    Raises
+    ------
+    ValueError
+        If the positions list and `ets` have different lengths.
 
     Returns
     -------
@@ -202,6 +222,9 @@ def _to_planetographic_multiple(
         - lon: Longitude in decimal degrees
         - hhh: Height (distance to surface) in kilometers
     """
+    _validate_same_lengths(xyz_list, ets)
+    if not xyz_list:
+        return []
     eq_rad, pol_rad = get_radii(body, ignore_bodvrd)
     flattening = (eq_rad - pol_rad) / eq_rad
     llh_list = []
@@ -334,7 +357,8 @@ def to_rectangular_multiple(
     body : str
         Name of the standard body the coordinates system references.
     ets : list of float
-        Timestamps at which the positions coordinates are being changed.
+        Timestamps at which the positions coordinates are being changed. Must have the
+        same length as the positions list.
     kernels_path : str
         Path where the SPICE kernels are stored.
     source_frame : str
@@ -344,11 +368,19 @@ def to_rectangular_multiple(
     ignore_bodvrd : bool
         If True, use the package radii constants instead of SPICE's `bodvrd`.
 
+    Raises
+    ------
+    ValueError
+        If the positions list and `ets` have different lengths.
+
     Returns
     -------
     pos : list of list of float
         Each inner list has 3 values: The rectangular coordinates in kilometers.
     """
+    _validate_same_lengths(latlonheights, ets)
+    if not latlonheights:
+        return []
     _load_kernels(kernels_path)
     try:
         return _to_rectangular_multiple(latlonheights, body, ets, source_frame, target_frame, ignore_bodvrd)
@@ -377,7 +409,8 @@ def to_planetographic_multiple(
     body : str
         Name of the standard body the coordinates system references.
     ets : list of float
-        Timestamps at which the positions coordinates are being changed.
+        Timestamps at which the positions coordinates are being changed. Must have the
+        same length as the positions list.
     kernels_path : str
         Path where the SPICE kernels are stored.
     source_frame : str
@@ -387,6 +420,11 @@ def to_planetographic_multiple(
     ignore_bodvrd : bool
         If True, use the package radii constants instead of SPICE's `bodvrd`.
 
+    Raises
+    ------
+    ValueError
+        If the positions list and `ets` have different lengths.
+
     Returns
     -------
     llh : list of list of float
@@ -395,6 +433,9 @@ def to_planetographic_multiple(
         - lon: Longitude in decimal degrees
         - hhh: Height (distance to surface) in kilometers
     """
+    _validate_same_lengths(xyz_list, ets)
+    if not xyz_list:
+        return []
     _load_kernels(kernels_path)
     try:
         return _to_planetographic_multiple(xyz_list, body, ets, source_frame, target_frame, ignore_bodvrd)

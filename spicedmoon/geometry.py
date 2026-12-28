@@ -137,6 +137,10 @@ def _get_moon_datas_xyzs(
     ignore_bodvrd: bool,
 ) -> List[MoonData]:
     utc_times = dt_to_str(dts)
+    if len(xyzs) != len(utc_times):
+        raise ValueError("`xyzs` and `dts` must have the same length")
+    if not xyzs:
+        return []
     mds = []
     for xyz, dt in zip(xyzs, utc_times):
         et = spice.str2et(dt)
@@ -170,7 +174,8 @@ def get_moon_datas_xyzs(
     xyzs : list of tuple of 3 floats
         Observer rectangular positions in km.
     dts : list of str | list of datetime
-        Times at which the lunar data will be calculated.
+        Times at which the lunar data will be calculated. Must have the same length
+        as `xyzs`.
         If they are str, they must be in a valid UTC format allowed by SPICE, such as
         %Y-%m-%d %H:%M:%S.
         If they are datetimes they must be timezone aware, or they will be understood
@@ -193,12 +198,22 @@ def get_moon_datas_xyzs(
     ignore_bodvrd : bool
         Ignore the SPICE function bodvrd for the calculation of the Moon's radii and use
         `spicedmoon` default lunar radii values, which are more accurate. True by default.
+
+    Raises
+    ------
+    ValueError
+        If `xyzs` and `dts` have different lengths.
+
     Returns
     -------
     list of MoonData
         List of the calculated MoonDatas
     """
     _warn_if_not_lunar_target(target_frame)
+    if len(xyzs) != len(dts):
+        raise ValueError("`xyzs` and `dts` must have the same length")
+    if not xyzs:
+        return []
     kernels = BASIC_KERNELS + MOON_KERNELS
     for kernel in kernels:
         k_path = os.path.join(kernels_path, kernel)
@@ -236,7 +251,8 @@ def get_moon_datas_llhs(
     llhs : list of tuple of 3 floats
         Observer geometrical positions in decimal degrees and km.
     dts : list of str | list of datetime
-        Times at which the lunar data will be calculated.
+        Times at which the lunar data will be calculated. Must have the same length
+        as `llhs`.
         If they are str, they must be in a valid UTC format allowed by SPICE, such as
         %Y-%m-%d %H:%M:%S.
         If they are datetimes they must be timezone aware, or they will be understood
@@ -263,12 +279,22 @@ def get_moon_datas_llhs(
     ignore_bodvrd : bool
         Ignore the SPICE function bodvrd for the calculation of the Moon's radii and use
         `spicedmoon` default lunar radii values, which are more accurate. True by default.
+
+    Raises
+    ------
+    ValueError
+        If `llhs` and `dts` have different lengths.
+
     Returns
     -------
     list of MoonData
         List of the calculated MoonDatas
     """
     _warn_if_not_lunar_target(target_frame)
+    if len(llhs) != len(dts):
+        raise ValueError("`llhs` and `dts` must have the same length")
+    if not llhs:
+        return []
     utc_times = dt_to_str(dts)
     kernels = BASIC_KERNELS + MOON_KERNELS
     for kernel in kernels:
