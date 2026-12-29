@@ -4,25 +4,26 @@ Main low-level SPICE-based lunar geometry routines.
 This module implements the internal computational engine used by the
 public-facing functions.
 """
+
 import os
-from typing import List
+from typing import List, Optional
 
 import numpy as np
 import spiceypy as spice
 
-from ..angular import get_zn_az, get_phase_sign
+from ..angular import get_phase_sign, get_zn_az
+from ..basics import furnsh_safer, get_radii_moon
 from ..constants import (
+    BASIC_KERNELS,
     CUSTOM_KERNEL_NAME,
     DEFAULT_OBSERVER_FRAME,
     DEFAULT_OBSERVER_NAME,
     DEFAULT_OBSERVER_ZENITH_NAME,
-    BASIC_KERNELS,
     MOON_KERNELS,
 )
 from ..coordinates import limit_planetographic
-from ..types import MoonData
-from ..basics import get_radii_moon, furnsh_safer
 from ..heliac import get_sun_moon_data
+from ..types import MoonData
 
 
 def get_moon_data_body_ellipsoid(
@@ -31,8 +32,8 @@ def get_moon_data_body_ellipsoid(
     observer_frame: str = DEFAULT_OBSERVER_FRAME,
     observer_zenith_name: str = DEFAULT_OBSERVER_ZENITH_NAME,
     in_sez: bool = True,
-    latitude: float = None,
-    longitude: float = None,
+    latitude: Optional[float] = None,
+    longitude: Optional[float] = None,
     ignore_bodvrd: bool = True,
 ) -> MoonData:
     """
@@ -55,12 +56,13 @@ def get_moon_data_body_ellipsoid(
     observer_zenith_name : str
         The observer used for the zenith and azimuth calculation. By default it's "EARTH".
     in_sez : bool
-        In case that it's calculated without using the extra kernels, the coordinates won't
-        be on SEZ by default and should be corrected rotating them into the correct location.
+        If True, the coordinates are assumed to already be in the local SEZ frame
+        and no rotation is applied. If False, they are in a body-fixed frame and
+        are rotated into the SEZ frame using `latitude` and `longitude`.
     latitude : float
-        Geographic latitude of the observer point. Used if `in_sez` is True.
+        Geographic latitude of the observer point. Used if `in_sez` is False.
     longitude : float
-        Geographic longitude of the observer point. Used if `in_sez` is True.
+        Geographic longitude of the observer point. Used if `in_sez` is False.
     ignore_bodvrd : bool
         Ignore the SPICE function bodvrd for the calculation of the Moon's radii and use the values
         1738.1 and 1736
@@ -75,18 +77,12 @@ def get_moon_data_body_ellipsoid(
     flattening = (m_eq_rad - m_pol_rad) / m_eq_rad
 
     # Calculate moon zenith and azimuth
-    state_zenith, _ = spice.spkezr(
-        "MOON", et_date, observer_frame, "NONE", observer_zenith_name
-    )
+    state_zenith, _ = spice.spkezr("MOON", et_date, observer_frame, "NONE", observer_zenith_name)
     rectan_zenith = np.split(state_zenith, 2)[0]
-    zenith, azimuth = get_zn_az(
-        rectan_zenith, in_sez=in_sez, latitude=latitude, longitude=longitude
-    )
+    zenith, azimuth = get_zn_az(rectan_zenith, in_sez=in_sez, latitude=latitude, longitude=longitude)
 
     # Calculate moon phase angle
-    spoint, _, _ = spice.subpnt(
-        "INTERCEPT/ELLIPSOID", "MOON", et_date, "MOON_ME", "NONE", observer_name
-    )
+    spoint, _, _ = spice.subpnt("INTERCEPT/ELLIPSOID", "MOON", et_date, "MOON_ME", "NONE", observer_name)
     phase = spice.phaseq(et_date, "MOON", "SUN", observer_name, "NONE")
     phase = phase * spice.dpr()
 
@@ -132,8 +128,8 @@ def get_moon_datas_body_ellipsoid_id(
     observer_frame: str,
     custom_kernel_dir: str,
     in_sez: bool = True,
-    latitude: float = None,
-    longitude: float = None,
+    latitude: Optional[float] = None,
+    longitude: Optional[float] = None,
     earth_as_zenith_observer: bool = False,
     ignore_bodvrd: bool = True,
 ) -> List[MoonData]:
@@ -160,12 +156,13 @@ def get_moon_datas_body_ellipsoid_id(
     custom_kernel_dir: str
         Path where the writable kernel custom.bsp will be stored.
     in_sez : bool
-        In case that it's calculated without using the extra kernels, the coordinates won't
-        be on SEZ by default and should be corrected rotating them into the correct location.
+        If True, the coordinates are assumed to already be in the local SEZ frame
+        and no rotation is applied. If False, they are in a body-fixed frame and
+        are rotated into the SEZ frame using `latitude` and `longitude`.
     latitude : float
-        Geographic latitude of the observer point.
+        Geographic latitude of the observer point. Used if `in_sez` is False.
     longitude : float
-        Geographic longitude of the observer point.
+        Geographic longitude of the observer point. Used if `in_sez` is False.
     earth_as_zenith_observer : bool
         If True the Earth will be used as the observer for the zenith and azimuth calculation.
         Otherwise it will be the actual observer. By default is False.

@@ -1,7 +1,8 @@
 """
 Compute angular coordinates like zenith and azimuth, and related calculations.
 """
-from typing import Tuple, overload
+
+from typing import Literal, Optional, Tuple, overload
 
 import numpy as np
 import spiceypy as spice
@@ -11,28 +12,36 @@ import spiceypy as spice
 def get_zn_az(
     state_pos_zenith: np.ndarray,
     *,
-    in_sez: bool = True,
-) -> Tuple[float, float]:
-    ...
+    in_sez: Literal[True],
+) -> Tuple[float, float]: ...
 
 
 @overload
 def get_zn_az(
     state_pos_zenith: np.ndarray,
     *,
-    in_sez: bool = False,
-    latitude: float = None,
-    longitude: float = None,
-) -> Tuple[float, float]:
-    ...
+    in_sez: Literal[False] = False,
+    latitude: float,
+    longitude: float,
+) -> Tuple[float, float]: ...
+
+
+@overload
+def get_zn_az(
+    state_pos_zenith: np.ndarray,
+    *,
+    in_sez: bool,
+    latitude: Optional[float],
+    longitude: Optional[float],
+) -> Tuple[float, float]: ...
 
 
 def get_zn_az(
     state_pos_zenith: np.ndarray,
     *,
     in_sez: bool = False,
-    latitude: float = None,
-    longitude: float = None,
+    latitude: Optional[float] = None,
+    longitude: Optional[float] = None,
 ) -> Tuple[float, float]:
     """
     Calculate the zenith and azimuth for a position of a target body, relative to an observing body
@@ -69,11 +78,9 @@ def get_zn_az(
     """
     if not in_sez:
         if longitude is None or latitude is None:
-            raise ValueError(
-                "latitude and longitude must be provided when `in_sez` is False"
-            )
+            raise ValueError("latitude and longitude must be provided when `in_sez` is False")
         colat = get_colat_deg(latitude)
-        lon_rad = ((longitude % 180) + 180) * spice.rpd()
+        lon_rad = (((longitude + 180) % 360) - 180) * spice.rpd()
         colat_rad = colat * spice.rpd()
         bf2tp = spice.eul2m(-lon_rad, -colat_rad, 0, 3, 2, 3)
         state_pos_zenith = spice.mtxv(bf2tp, state_pos_zenith)
@@ -89,15 +96,17 @@ def get_colat_deg(lat_deg: float) -> float:
 
     Parameters
     ----------
-    lat: float
-        Latitude in decimal degrees
+    lat_deg: float
+        Latitude in decimal degrees, in the [-90, 90] range.
 
     Returns
     -------
     colat: float
-        Colatitude associated to `lat`.
+        Colatitude associated to `lat_deg`.
     """
-    return 90 - (lat_deg % 90)
+    if lat_deg < -90 or lat_deg > 90:
+        raise ValueError("latitude must be between -90 and 90 degrees")
+    return 90 - lat_deg
 
 
 def get_phase_sign(sun_lon_rad: float, obs_lon_rad: float):

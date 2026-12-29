@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools>=68", "wheel", "setuptools_scm[toml]>=8.0"]
+requires = ["setuptools>=77", "wheel", "setuptools_scm[toml]>=8.0"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -21,15 +21,13 @@ maintainers = [
     { name = "Javier Gatón Herguedas", email = "gaton@goa.uva.es" }
 ]
 
-requires-python = ">=3.7"
+requires-python = ">=3.9"
 classifiers=[
     "Development Status :: 3 - Alpha",
     "Intended Audience :: Science/Research",
     "Natural Language :: English",
     "Operating System :: OS Independent",
     "Programming Language :: Python :: 3",
-    "Programming Language :: Python :: 3.7",
-    "Programming Language :: Python :: 3.8",
     "Programming Language :: Python :: 3.9",
     "Programming Language :: Python :: 3.10",
     "Programming Language :: Python :: 3.11",
@@ -44,10 +42,27 @@ dependencies = [
     "spiceypy>=5.0.0",
 ]
 
+[project.optional-dependencies]
+test = [
+    "ephem",
+    "pylunar",
+    "pytest",
+]
+examples = [
+    "ephem",
+    "matplotlib",
+    "pylunar",
+]
+dev = [
+    "mypy",
+    "pre-commit",
+    "ruff",
+]
+
 [project.urls]
-Homepage = "https://github.com/GOA-UVa/spicedmoon"
-Repository = "https://github.com/GOA-UVa/spicedmoon.git"
-Issues = "https://github.com/GOA-UVa/spicedmoon/issues"
+Homepage = "https://github.com/LIME-ESA/spicedmoon"
+Repository = "https://github.com/LIME-ESA/spicedmoon.git"
+Issues = "https://github.com/LIME-ESA/spicedmoon/issues"
 
 [tool.setuptools.packages.find]
 where = [""]
@@ -57,28 +72,18 @@ include = ["spicedmoon*"]
 root = "."
 fallback_version = "1"
 
-[tool.versioneer]
-VCS = "git"
-style = "pep440"
-versionfile_source = "spicedmoon/_version.py"
-versionfile_build = "spicedmoon/_version.py"
-tag_prefix = ""
-parentdir_prefix = ""
-
-[tool.flake8]
+[tool.ruff]
+line-length = 120
 exclude = ["docs"]
-max-line-length = 120
-extend-ignore = ["W291"]
+
+[tool.ruff.lint]
+select = ["E", "W", "F", "I"]
+ignore = ["W291"]
 
 [tool.mypy]
 allow_untyped_globals = true
 ignore_missing_imports = true
 
-[tool.mypy-setup]
-ignore_errors = true
-
-[tool.mypy-tests]
-ignore_errors = true
-
-[tool.mypy-versioneer]
+[[tool.mypy.overrides]]
+module = ["tests.*", "examples.*"]
 ignore_errors = true

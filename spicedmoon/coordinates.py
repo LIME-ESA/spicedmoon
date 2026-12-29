@@ -1,36 +1,52 @@
 """
 Switch between planetographic and rectangular coordinates.
 """
+
+import os
 from typing import List, Tuple
 
-import spiceypy as spice
 import numpy as np
+import spiceypy as spice
+
+from .basics import furnsh_safer, get_radii, is_lunar_frame
+from .constants import BASIC_KERNELS, MOON_KERNELS
 
 
-def to_rectangular_same_frame(
+def _load_kernels(kernels_path: str) -> None:
+    for kernel in BASIC_KERNELS + MOON_KERNELS:
+        furnsh_safer(os.path.join(kernels_path, kernel))
+
+
+def _validate_same_lengths(positions, ets) -> None:
+    if len(positions) != len(ets):
+        raise ValueError("`positions` and `ets` must have the same length")
+
+
+def _to_rectangular_same_frame(
     latlonheights: List[Tuple[float, float, float]],
     body: str,
+    ignore_bodvrd: bool = True,
 ) -> List[List[float]]:
     """Convert planetographic coordinates to rectangular, using the same reference frame.
 
     Parameters
     ----------
-    latlonheights: list of tuples of float
+    latlonheights : list of tuples of float
         Each tuple has 3 float values:
         - lat: Latitude in decimal degrees
         - lon: Longitude in decimal degrees
         - hhh: Height (distance to surface) in kilometers
-    body: str
+    body : str
         Name of the standard body the coordinates system references.
+    ignore_bodvrd : bool
+        If True, use the package radii constants instead of SPICE's `bodvrd`.
 
     Returns
     -------
-    pos: list of list of float
+    pos : list of list of float
         Each inner list has 3 values: The rectangular coordinates in kilometers.
     """
-    _, radios = spice.bodvrd(body, "RADII", 3)
-    eq_rad = radios[0]  # Equatorial Radius
-    pol_rad = radios[2]  # Polar radius
+    eq_rad, pol_rad = get_radii(body, ignore_bodvrd)
     flattening = (eq_rad - pol_rad) / eq_rad
     poss_iaus = []
     for llh in latlonheights:
@@ -43,34 +59,34 @@ def to_rectangular_same_frame(
             flattening,
         )
         poss_iaus.append(pos_iau)
-    poss_iaus = list(map(lambda n: n, poss_iaus))
     return poss_iaus
 
 
-def to_planetographic_same_frame(
-    xyz_list: List[Tuple[float]],
+def _to_planetographic_same_frame(
+    xyz_list: List[Tuple[float, float, float]],
     body: str,
+    ignore_bodvrd: bool = True,
 ) -> List[List[float]]:
     """Convert rectangular coordinates to planetographic, using the same reference frame.
 
     Parameters
     ----------
-    xyz_list: list of tuples of float
+    xyz_list : list of tuples of float
         Each tuple has 3 float values, corresponding to the x, y and z coordinates in kilometers.
-    body: str
+    body : str
         Name of the standard body the coordinates system references.
+    ignore_bodvrd : bool
+        If True, use the package radii constants instead of SPICE's `bodvrd`.
 
     Returns
     -------
-    llh: list of list of float
+    llh : list of list of float
         Each inner list has 3 float values:
         - lat: Latitude in decimal degrees
         - lon: Longitude in decimal degrees
         - hhh: Height (distance to surface) in kilometers
     """
-    _, radii = spice.bodvrd(body, "RADII", 3)
-    eq_rad = radii[0]  # Equatorial Radius
-    pol_rad = radii[2]  # Polar radius
+    eq_rad, pol_rad = get_radii(body, ignore_bodvrd)
     flattening = (eq_rad - pol_rad) / eq_rad
     llh_list = []
     for xyz in xyz_list:
@@ -89,11 +105,9 @@ def to_planetographic_same_frame(
     return llh_list
 
 
-def _change_frames(
-    coords: np.ndarray, source_frame: str, target_frame: str, et: float
-) -> np.ndarray:
-    moon_in_source = "MOON" in source_frame
-    moon_in_target = "MOON" in target_frame
+def _change_frames(coords: np.ndarray, source_frame: str, target_frame: str, et: float) -> np.ndarray:
+    moon_in_source = is_lunar_frame(source_frame)
+    moon_in_target = is_lunar_frame(target_frame)
     # Pure rotation
     if moon_in_source == moon_in_target:
         trans_matrix = spice.pxform(source_frame, target_frame, et)
@@ -111,38 +125,49 @@ def _change_frames(
     return rotated + np.asarray(moon_pos, dtype=float)
 
 
-def to_rectangular_multiple(
+def _to_rectangular_multiple(
     latlonheights: List[Tuple[float, float, float]],
     body: str,
     ets: List[float],
     source_frame: str = "IAU_EARTH",
     target_frame: str = "J2000",
+    ignore_bodvrd: bool = True,
 ):
     """Convert planetographic coordinates to rectangular, also changing the reference frame.
 
     Parameters
     ----------
-    latlonheights: list of tuples of float
+    latlonheights : list of tuples of float
         Each tuple has 3 float values:
         - lat: Latitude in decimal degrees
         - lon: Longitude in decimal degrees
         - hhh: Height (distance to surface) in kilometers
-    body: str
+    body : str
         Name of the standard body the coordinates system references.
-    ets: list of float
-        Timestamps at which the positions coordinates are being changed.
-    source_frame: str
+    ets : list of float
+        Timestamps at which the positions coordinates are being changed. Must have the
+        same length as the positions list.
+    source_frame : str
         Original reference frame `xyz_list` is on.
-    target_frame: str
+    target_frame : str
         Target reference frame output will be on.
+    ignore_bodvrd : bool
+        If True, use the package radii constants instead of SPICE's `bodvrd`.
+
+    Raises
+    ------
+    ValueError
+        If the positions list and `ets` have different lengths.
+
     Returns
     -------
-    pos: list of list of float
+    pos : list of list of float
         Each inner list has 3 values: The rectangular coordinates in kilometers.
     """
-    _, radios = spice.bodvrd(body, "RADII", 3)
-    eq_rad = radios[0]  # Equatorial Radius
-    pol_rad = radios[2]  # Polar radius
+    _validate_same_lengths(latlonheights, ets)
+    if not latlonheights:
+        return []
+    eq_rad, pol_rad = get_radii(body, ignore_bodvrd)
     flattening = (eq_rad - pol_rad) / eq_rad
     poss_iaus = []
     for llh, et in zip(latlonheights, ets):
@@ -155,42 +180,52 @@ def to_rectangular_multiple(
             flattening,
         )
         poss_iaus.append(_change_frames(pos_iau, source_frame, target_frame, et))
-    poss_iaus = list(poss_iaus)
     return poss_iaus
 
 
-def to_planetographic_multiple(
-    xyz_list: List[Tuple[float]],
+def _to_planetographic_multiple(
+    xyz_list: List[Tuple[float, float, float]],
     body: str,
     ets: List[float],
     source_frame: str = "J2000",
     target_frame: str = "IAU_EARTH",
+    ignore_bodvrd: bool = True,
 ) -> List[List[float]]:
     """Convert rectangular coordinates to planetographic, also changing the reference frame.
 
     Parameters
     ----------
-    xyz_list: list of tuples of float
+    xyz_list : list of tuples of float
         Each tuple has 3 float values, corresponding to the x, y and z coordinates in kilometers.
-    body: str
+    body : str
         Name of the standard body the coordinates system references.
-    ets: list of float
-        Timestamps at which the positions coordinates are being changed.
-    source_frame: str
+    ets : list of float
+        Timestamps at which the positions coordinates are being changed. Must have the
+        same length as the positions list.
+    source_frame : str
         Original reference frame `xyz_list` is on.
-    target_frame: str
+    target_frame : str
         Target reference frame output will be on.
+    ignore_bodvrd : bool
+        If True, use the package radii constants instead of SPICE's `bodvrd`.
+
+    Raises
+    ------
+    ValueError
+        If the positions list and `ets` have different lengths.
+
     Returns
     -------
-    llh: list of list of float
+    llh : list of list of float
         Each inner list has 3 float values:
         - lat: Latitude in decimal degrees
         - lon: Longitude in decimal degrees
         - hhh: Height (distance to surface) in kilometers
     """
-    _, radii = spice.bodvrd(body, "RADII", 3)
-    eq_rad = radii[0]  # Equatorial Radius
-    pol_rad = radii[2]  # Polar radius
+    _validate_same_lengths(xyz_list, ets)
+    if not xyz_list:
+        return []
+    eq_rad, pol_rad = get_radii(body, ignore_bodvrd)
     flattening = (eq_rad - pol_rad) / eq_rad
     llh_list = []
     for xyz, et in zip(xyz_list, ets):
@@ -222,3 +257,187 @@ def limit_planetographic(lat, lon, limit_lat=90, limit_lon=180):
     while lon < -limit_lon:
         lon += limit_lon * 2
     return lat, lon
+
+
+def to_rectangular_same_frame(
+    latlonheights: List[Tuple[float, float, float]],
+    body: str,
+    kernels_path: str,
+    ignore_bodvrd: bool = True,
+) -> List[List[float]]:
+    """Convert planetographic coordinates to rectangular without changing frames.
+
+    Loads the required kernels from `kernels_path` before calling
+    `_to_rectangular_same_frame`, and unloads them afterwards.
+
+    Parameters
+    ----------
+    latlonheights : list of tuples of float
+        Each tuple has 3 float values:
+        - lat: Latitude in decimal degrees
+        - lon: Longitude in decimal degrees
+        - hhh: Height (distance to surface) in kilometers
+    body : str
+        Name of the standard body the coordinates system references.
+    kernels_path : str
+        Path where the SPICE kernels are stored.
+    ignore_bodvrd : bool
+        If True, use the package radii constants instead of SPICE's `bodvrd`.
+
+    Returns
+    -------
+    pos : list of list of float
+        Each inner list has 3 values: The rectangular coordinates in kilometers.
+    """
+    _load_kernels(kernels_path)
+    try:
+        return _to_rectangular_same_frame(latlonheights, body, ignore_bodvrd)
+    finally:
+        spice.kclear()
+
+
+def to_planetographic_same_frame(
+    xyz_list: List[Tuple[float, float, float]],
+    body: str,
+    kernels_path: str,
+    ignore_bodvrd: bool = True,
+) -> List[List[float]]:
+    """Convert rectangular coordinates to planetographic without changing frames.
+
+    Loads the required kernels from `kernels_path` before calling
+    `_to_planetographic_same_frame`, and unloads them afterwards.
+
+    Parameters
+    ----------
+    xyz_list : list of tuples of float
+        Each tuple has 3 float values, corresponding to the x, y and z coordinates in kilometers.
+    body : str
+        Name of the standard body the coordinates system references.
+    kernels_path : str
+        Path where the SPICE kernels are stored.
+    ignore_bodvrd : bool
+        If True, use the package radii constants instead of SPICE's `bodvrd`.
+
+    Returns
+    -------
+    llh : list of list of float
+        Each inner list has 3 float values:
+        - lat: Latitude in decimal degrees
+        - lon: Longitude in decimal degrees
+        - hhh: Height (distance to surface) in kilometers
+    """
+    _load_kernels(kernels_path)
+    try:
+        return _to_planetographic_same_frame(xyz_list, body, ignore_bodvrd)
+    finally:
+        spice.kclear()
+
+
+def to_rectangular_multiple(
+    latlonheights: List[Tuple[float, float, float]],
+    body: str,
+    ets: List[float],
+    kernels_path: str,
+    source_frame: str = "IAU_EARTH",
+    target_frame: str = "J2000",
+    ignore_bodvrd: bool = True,
+):
+    """Convert planetographic coordinates to rectangular, also changing the reference frame.
+
+    Loads the required kernels from `kernels_path` before calling
+    `_to_rectangular_multiple`, and unloads them afterwards.
+
+    Parameters
+    ----------
+    latlonheights : list of tuples of float
+        Each tuple has 3 float values:
+        - lat: Latitude in decimal degrees
+        - lon: Longitude in decimal degrees
+        - hhh: Height (distance to surface) in kilometers
+    body : str
+        Name of the standard body the coordinates system references.
+    ets : list of float
+        Timestamps at which the positions coordinates are being changed. Must have the
+        same length as the positions list.
+    kernels_path : str
+        Path where the SPICE kernels are stored.
+    source_frame : str
+        Original reference frame `xyz_list` is on.
+    target_frame : str
+        Target reference frame output will be on.
+    ignore_bodvrd : bool
+        If True, use the package radii constants instead of SPICE's `bodvrd`.
+
+    Raises
+    ------
+    ValueError
+        If the positions list and `ets` have different lengths.
+
+    Returns
+    -------
+    pos : list of list of float
+        Each inner list has 3 values: The rectangular coordinates in kilometers.
+    """
+    _validate_same_lengths(latlonheights, ets)
+    if not latlonheights:
+        return []
+    _load_kernels(kernels_path)
+    try:
+        return _to_rectangular_multiple(latlonheights, body, ets, source_frame, target_frame, ignore_bodvrd)
+    finally:
+        spice.kclear()
+
+
+def to_planetographic_multiple(
+    xyz_list: List[Tuple[float, float, float]],
+    body: str,
+    ets: List[float],
+    kernels_path: str,
+    source_frame: str = "J2000",
+    target_frame: str = "IAU_EARTH",
+    ignore_bodvrd: bool = True,
+) -> List[List[float]]:
+    """Convert rectangular coordinates to planetographic, also changing the reference frame.
+
+    Loads the required kernels from `kernels_path` before calling
+    `_to_planetographic_multiple`, and unloads them afterwards.
+
+    Parameters
+    ----------
+    xyz_list : list of tuples of float
+        Each tuple has 3 float values, corresponding to the x, y and z coordinates in kilometers.
+    body : str
+        Name of the standard body the coordinates system references.
+    ets : list of float
+        Timestamps at which the positions coordinates are being changed. Must have the
+        same length as the positions list.
+    kernels_path : str
+        Path where the SPICE kernels are stored.
+    source_frame : str
+        Original reference frame `xyz_list` is on.
+    target_frame : str
+        Target reference frame output will be on.
+    ignore_bodvrd : bool
+        If True, use the package radii constants instead of SPICE's `bodvrd`.
+
+    Raises
+    ------
+    ValueError
+        If the positions list and `ets` have different lengths.
+
+    Returns
+    -------
+    llh : list of list of float
+        Each inner list has 3 float values:
+        - lat: Latitude in decimal degrees
+        - lon: Longitude in decimal degrees
+        - hhh: Height (distance to surface) in kilometers
+    """
+    _validate_same_lengths(xyz_list, ets)
+    if not xyz_list:
+        return []
+    _load_kernels(kernels_path)
+    try:
+        return _to_planetographic_multiple(xyz_list, body, ets, source_frame, target_frame, ignore_bodvrd)
+    finally:
+        spice.kclear()

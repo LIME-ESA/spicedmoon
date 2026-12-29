@@ -7,10 +7,41 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 [//]: # "## [unreleased] - yyyy-mm-dd"
 
-## [unreleased] - yyyy-mm-dd
+## [1.1.1] - 2026-12-29
+
+### Added
+- Exported public coordinate conversion helpers at package level:
+  `to_rectangular_same_frame`, `to_planetographic_same_frame`, `to_rectangular_multiple`
+  and `to_planetographic_multiple`. They accept `kernels_path` and load/unload kernels
+  before delegating to the pre-existing internal `_to_*` implementations, which expect kernels to
+  already be loaded.
+- SPICE `kernels` directory added at repository root for tests and examples; excluded
+  from Python packages.
+
+### Changed
+- Coordinate conversions now obtain Earth and Moon radii through `basics.get_radii(...)`
+  using the package constants by default (`ignore_bodvrd=True`) instead of calling
+  SPICE `bodvrd` directly. `ignore_bodvrd=False` is still available to use the loaded PCK.
+  - Earth radii are now provided by `basics.get_radii_earth(...)` using the package
+    constants `constants.EARTH_EQ_RAD` and `constants.EARTH_POL_RAD`.
 
 ### Fixed
 - `coordinates._change_frames` only worked with same-body and earth to moon, now moon to earth works too
+- `basics._is_dt_tz_aware` returned the inverted result. Warnings are now correctly emitted
+  for timezone-naive datetimes.
+- `angular.get_colat_deg` returned wrong colatitudes for negative latitudes and poles. Now it's fixed,
+  and also rejects out-of-range latitudes.
+- `angular.get_zn_az` normalized longitude incorrectly for positive longitudes.
+- Direct geometry functions now convert `datetime` inputs with `dt_to_str` as documented.
+- Direct geometry warns when `target_frame` is not a lunar frame.
+- Direct geometry and coordinate conversion helpers now raise `ValueError` when
+  position and timestamp lists have different lengths.
+- `import spicedmoon.spicedmoon` now works through an importable compatibility shim
+  that re-exports the deprecated API with a `FutureWarning`.
+- Packaging metadata now requires `setuptools>=77` and Python `>=3.9`, matching PEP 639 metadata.
+
+### Removed
+- Dropped support for Python 3.7 and 3.8.
 
 ## [1.1.0] - 2025-12-12
 
@@ -35,7 +66,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Documentation & tooling:
   - Added `docs/` with diagrams (e.g. package structure UML and images) and improved usage documentation.
   - Added `tests/` with comparison and regression scripts for lunar geometry (e.g. `comparator.py`, `night_calculator.py`, etc.).
-  - Added configuration for code quality tools (Black, Ruff, mypy, etc.) and pre-commit hooks.
+  - Added initial code quality configuration and pre-commit hooks (initially Black; later standardized on Ruff and mypy).
 
 ### Changed
 - **License**:
@@ -62,9 +93,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Direct-geometry functions now use **intercept-ellipsoid as the default** method for determining
     the intersection with the lunar reference ellipsoid.
 - **Backwards compatibility & deprecation**:
-  - Importing `spicedmoon.spicedmoon` is still supported, but now goes through the `spicedmoon.deprecated` shim.
-  - Accessing `spicedmoon.spicedmoon` emits a `FutureWarning`, and users are encouraged to import directly
-    from `spicedmoon` or the new submodules (`geometry`, `custombody.*`, etc.).
+  - Importing `spicedmoon.spicedmoon` is still supported through the `spicedmoon.spicedmoon` compatibility
+    shim, which re-exports the deprecated API from `spicedmoon.deprecated`.
+  - Importing or accessing `spicedmoon.spicedmoon` emits a `FutureWarning`, and users are encouraged to import
+    directly from `spicedmoon` or the new submodules (`geometry`, `custombody.*`, etc.).
 - **General cleanup**:
   - Improved type hints across the codebase.
   - Clarified docstrings and parameter names for the main public functions, especially distinguishing
@@ -79,7 +111,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Removed
 - **Monolithic internals**:
-  - The internal function `get_moon_datas_xyzs_no_zenith_azimuth(...)` has been removed.
+  - The internal function `get_moon_datas_xyzs_no_zenith_azimuth(...)` has been removed from the public API
+    (it remains available only through the `spicedmoon.deprecated` compatibility shim).
   - All direct-geometry computations now go through `get_moon_datas_xyzs(...)` or `get_moon_datas_llhs(...)`,
     which always returns a fully populated `MoonData` (including zenith and azimuth).
   - Several private helpers tied to the old monolithic `spicedmoon.spicedmoon` implementation have been
@@ -91,6 +124,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 Initial version that serves as the baseline for tracking changes in the change log.
 
 
-[unreleased]: https://github.com/GOA-UVa/spicedmoon/compare/v1.1.0...HEAD
-[1.1.0]: https://github.com/GOA-UVa/spicedmoon/compare/v1.0.13...v1.1.0
-[1.0.13]: https://github.com/GOA-UVa/spicedmoon/releases/tag/v1.0.13
+[unreleased]: https://github.com/LIME-ESA/spicedmoon/compare/v1.1.1...HEAD
+[1.1.1]: https://github.com/LIME-ESA/spicedmoon/compare/v1.1.0...v1.1.1
+[1.1.0]: https://github.com/LIME-ESA/spicedmoon/compare/v1.0.13...v1.1.0
+[1.0.13]: https://github.com/LIME-ESA/spicedmoon/releases/tag/v1.0.13

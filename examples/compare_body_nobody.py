@@ -1,8 +1,6 @@
 #!/usr/bin/env python3
-from typing import List
 from datetime import datetime, timedelta
-from typing import Tuple
-import math
+from typing import List
 
 import matplotlib
 import matplotlib.pyplot as plt
@@ -13,12 +11,6 @@ matplotlib.use("TkAgg")
 import spicedmoon as spm
 
 
-def _decdeg2dms(dd: float) -> Tuple[int, int, int]:
-    mnt, sec = divmod(dd * 3600, 60)
-    deg, mnt = divmod(mnt, 60)
-    return int(deg), int(mnt), int(sec)
-
-
 def datetime_range(start, end, delta):
     current = start
     while current < end:
@@ -27,9 +19,7 @@ def datetime_range(start, end, delta):
 
 
 def get_spicedmoon_earth(dts_str, lat, lon, alt):
-    mds = spm.get_moon_datas(
-        lat, lon, alt, dts_str, "./kernels", earth_as_zenith_observer=True
-    )
+    mds = spm.get_moon_datas(lat, lon, alt, dts_str, "./kernels", earth_as_zenith_observer=True)
     return mds
 
 
@@ -43,9 +33,7 @@ def get_spicedmoon_llh(dts_str, lat, lon, alt):
 
 
 def get_spicedmoon_obs(dts_str, lat, lon, alt):
-    mds = spm.get_moon_datas(
-        lat, lon, alt, dts_str, "./kernels", earth_as_zenith_observer=False
-    )
+    mds = spm.get_moon_datas(lat, lon, alt, dts_str, "./kernels", earth_as_zenith_observer=False)
     return mds
 
 
@@ -79,9 +67,7 @@ def plot_reldifs(mds0: List[spm.MoonData], mds1: List[spm.MoonData], title: str 
 def main():
     dts = [
         dt.strftime("%Y-%m-%d %H:%M:%S")
-        for dt in datetime_range(
-            datetime(2022, 4, 1), datetime(2022, 4, 28), timedelta(minutes=30)
-        )
+        for dt in datetime_range(datetime(2022, 4, 1), datetime(2022, 4, 28), timedelta(minutes=30))
     ]
     # izana
     lat = 28.309283
