@@ -7,7 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 [//]: # "## [unreleased] - yyyy-mm-dd"
 
-## [unreleased] - yyyy-mm-dd
+## [1.1.1] - 2026-12-29
 
 ### Added
 - Exported public coordinate conversion helpers at package level:
@@ -124,6 +124,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 Initial version that serves as the baseline for tracking changes in the change log.
 
 
-[unreleased]: https://github.com/LIME-ESA/spicedmoon/compare/v1.1.0...HEAD
+[unreleased]: https://github.com/LIME-ESA/spicedmoon/compare/v1.1.1...HEAD
+[1.1.1]: https://github.com/LIME-ESA/spicedmoon/compare/v1.1.0...v1.1.1
 [1.1.0]: https://github.com/LIME-ESA/spicedmoon/compare/v1.0.13...v1.1.0
 [1.0.13]: https://github.com/LIME-ESA/spicedmoon/releases/tag/v1.0.13
