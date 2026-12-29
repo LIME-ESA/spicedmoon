@@ -1,25 +1,28 @@
 """
 Compute main lunar geometries
 """
+
 import os
-from typing import List, Tuple
+import warnings
+from datetime import datetime
+from typing import List, Tuple, Union
 
 import numpy as np
 import spiceypy as spice
 
-from .angular import get_zn_az, get_phase_sign
-from .basics import furnsh_safer, get_radii_moon
-from .types import MoonData
+from .angular import get_phase_sign, get_zn_az
+from .basics import dt_to_str, furnsh_safer, get_radii_moon, is_lunar_frame
 from .constants import BASIC_KERNELS, MOON_KERNELS
 from .coordinates import (
-    to_planetographic_multiple,
-    to_rectangular_multiple,
+    _to_planetographic_multiple,
+    _to_rectangular_multiple,
     limit_planetographic,
 )
+from .types import MoonData
 
 
-def _get_sel_lon_lat_intercept(pos_moonref: np.ndarray):
-    m_eq_rad, m_pol_rad = get_radii_moon(ignore_bodvrd=True)
+def _get_sel_lon_lat_intercept(pos_moonref: np.ndarray, ignore_bodvrd: bool):
+    m_eq_rad, m_pol_rad = get_radii_moon(ignore_bodvrd)
     flattening = (m_eq_rad - m_pol_rad) / m_eq_rad
     x, y, z = pos_moonref
     # Intersection ray center-body with the moon ellipsoid
@@ -40,11 +43,18 @@ def _get_sel_lon_lat_simple(pos_moonref: np.ndarray):
 
 def _get_distance_moon(pos_moonref: np.ndarray):
     distance = np.sqrt(
-        pos_moonref[0] * pos_moonref[0]
-        + pos_moonref[1] * pos_moonref[1]
-        + pos_moonref[2] * pos_moonref[2]
+        pos_moonref[0] * pos_moonref[0] + pos_moonref[1] * pos_moonref[1] + pos_moonref[2] * pos_moonref[2]
     )
     return distance
+
+
+def _warn_if_not_lunar_target(target_frame: str) -> None:
+    if not is_lunar_frame(target_frame):
+        warnings.warn(
+            f"target_frame {target_frame!r} is not a lunar frame; selenographic results may not be meaningful.",
+            UserWarning,
+            stacklevel=3,
+        )
 
 
 def _get_moon_data_xyzs(
@@ -54,12 +64,11 @@ def _get_moon_data_xyzs(
     target_frame: str,
     angular_frame: str,
     intercept_ellipsoid: bool,
+    ignore_bodvrd: bool,
 ) -> MoonData:
     sun_pos_moonref, lightime = spice.spkpos("SUN", et, target_frame, "NONE", "MOON")
-    # sun_pos_satref, lighttime = spice.spkpos("SUN", et, source_frame, "NONE", "EARTH")
-    obs_body = "EARTH"
-    if "MOON" in source_frame and "MOON" in target_frame:
-        obs_body = "MOON"
+    # Input coordinates are Moon-centered if their source frame is lunar, otherwise Earth-centered.
+    obs_body = "MOON" if is_lunar_frame(source_frame) else "EARTH"
     moon_pos_satref, lightime = spice.spkpos("MOON", et, source_frame, "NONE", obs_body)
     rotation = spice.pxform(source_frame, target_frame, et)
     # set moon center as zero point
@@ -70,15 +79,13 @@ def _get_moon_data_xyzs(
     sat_pos_moonref = spice.mxv(rotation, sat_pos_translate)
     # selenographic coordinates
     if intercept_ellipsoid:
-        sel_lon_sun, sel_lat_sun = _get_sel_lon_lat_intercept(sun_pos_moonref)
-        sel_lon_sat, sel_lat_sat = _get_sel_lon_lat_intercept(sat_pos_moonref)
+        sel_lon_sun, sel_lat_sun = _get_sel_lon_lat_intercept(sun_pos_moonref, ignore_bodvrd)
+        sel_lon_sat, sel_lat_sat = _get_sel_lon_lat_intercept(sat_pos_moonref, ignore_bodvrd)
     else:
         sel_lon_sun, sel_lat_sun = _get_sel_lon_lat_simple(sun_pos_moonref)
         sel_lon_sat, sel_lat_sat = _get_sel_lon_lat_simple(sat_pos_moonref)
     sel_lon_sat, sel_lat_sat = np.array([sel_lon_sat, sel_lat_sat]) * 180.0 / np.pi
-    sel_lat_sun, sel_lon_sun = limit_planetographic(
-        sel_lat_sun, sel_lon_sun, np.pi / 2, np.pi
-    )
+    sel_lat_sun, sel_lon_sun = limit_planetographic(sel_lat_sun, sel_lon_sun, np.pi / 2, np.pi)
     sel_lat_sat, sel_lon_sat = limit_planetographic(sel_lat_sat, sel_lon_sat, 90, 180)
     # distances
     distance_sun_moon = _get_distance_moon(sun_pos_moonref)
@@ -87,16 +94,14 @@ def _get_moon_data_xyzs(
     # zn az
     ang_rotation = spice.pxform(source_frame, angular_frame, et)
     sat_pos_angref = spice.mxv(ang_rotation, sat_pos_translate)
-    plt = to_planetographic_multiple(
+    plt = _to_planetographic_multiple(
         [xyz],
         obs_body,
         [et],
         source_frame,
         angular_frame,
     )
-    zn, az = get_zn_az(
-        -sat_pos_angref, in_sez=False, latitude=plt[0][0], longitude=plt[0][1]
-    )
+    zn, az = get_zn_az(-sat_pos_angref, in_sez=False, latitude=plt[0][0], longitude=plt[0][1])
     # phase
     phase = (180.0 / np.pi) * np.arccos(
         (
@@ -124,17 +129,29 @@ def _get_moon_data_xyzs(
 
 def _get_moon_datas_xyzs(
     xyzs: List[Tuple[float, float, float]],
-    dts: List[str],
+    dts: Union[List[str], List[datetime]],
     source_frame: str,
     target_frame: str,
     angular_frame: str,
     intercept_ellipsoid: bool,
+    ignore_bodvrd: bool,
 ) -> List[MoonData]:
+    utc_times = dt_to_str(dts)
+    if len(xyzs) != len(utc_times):
+        raise ValueError("`xyzs` and `dts` must have the same length")
+    if not xyzs:
+        return []
     mds = []
-    for xyz, dt in zip(xyzs, dts):
+    for xyz, dt in zip(xyzs, utc_times):
         et = spice.str2et(dt)
         md = _get_moon_data_xyzs(
-            xyz, et, source_frame, target_frame, angular_frame, intercept_ellipsoid
+            xyz,
+            et,
+            source_frame,
+            target_frame,
+            angular_frame,
+            intercept_ellipsoid,
+            ignore_bodvrd,
         )
         mds.append(md)
     return mds
@@ -142,19 +159,23 @@ def _get_moon_datas_xyzs(
 
 def get_moon_datas_xyzs(
     xyzs: List[Tuple[float, float, float]],
-    dts: List[str],
+    dts: Union[List[str], List[datetime]],
     kernels_path: str,
     source_frame: str = "J2000",
     target_frame: str = "MOON_ME",
     angular_frame: str = "ITRF93",
     intercept_ellipsoid: bool = True,
+    ignore_bodvrd: bool = True,
 ) -> List[MoonData]:
     """Calculation of needed Moon data from SPICE toolbox, without using intermediate custom kernels.
 
-    xyzs: list of tuple of 3 floats
+    Parameters
+    ----------
+    xyzs : list of tuple of 3 floats
         Observer rectangular positions in km.
     dts : list of str | list of datetime
-        Times at which the lunar data will be calculated.
+        Times at which the lunar data will be calculated. Must have the same length
+        as `xyzs`.
         If they are str, they must be in a valid UTC format allowed by SPICE, such as
         %Y-%m-%d %H:%M:%S.
         If they are datetimes they must be timezone aware, or they will be understood
@@ -165,7 +186,7 @@ def get_moon_datas_xyzs(
         Name of the EARTH or MOON frame to transform the coordinates from.
     target_frame : str
         Name of the MOON frame which the location point will be referencing.
-    angular : str
+    angular_frame : str
         Name of the EARTH frame which the calculated zenith and azimuth point will be referencing.
     intercept_ellipsoid: bool
         Controls how the observer selenographic latitude and longitude are defined.
@@ -174,17 +195,37 @@ def get_moon_datas_xyzs(
         ellipsoid (SPICE "INTERCEPT/ELLIPSOID" behavior).
         If False, they correspond to the angular direction of the observer as seen
         from the Moon center, without intersecting the lunar surface.
+    ignore_bodvrd : bool
+        Ignore the SPICE function bodvrd for the calculation of the Moon's radii and use
+        `spicedmoon` default lunar radii values, which are more accurate. True by default.
+
+    Raises
+    ------
+    ValueError
+        If `xyzs` and `dts` have different lengths.
+
     Returns
     -------
     list of MoonData
         List of the calculated MoonDatas
     """
+    _warn_if_not_lunar_target(target_frame)
+    if len(xyzs) != len(dts):
+        raise ValueError("`xyzs` and `dts` must have the same length")
+    if not xyzs:
+        return []
     kernels = BASIC_KERNELS + MOON_KERNELS
     for kernel in kernels:
         k_path = os.path.join(kernels_path, kernel)
         furnsh_safer(k_path)
     mds = _get_moon_datas_xyzs(
-        xyzs, dts, source_frame, target_frame, angular_frame, intercept_ellipsoid
+        xyzs,
+        dts,
+        source_frame,
+        target_frame,
+        angular_frame,
+        intercept_ellipsoid,
+        ignore_bodvrd,
     )
     spice.kclear()
     return mds
@@ -192,7 +233,7 @@ def get_moon_datas_xyzs(
 
 def get_moon_datas_llhs(
     llhs: List[Tuple[float, float, float]],
-    dts: List[str],
+    dts: Union[List[str], List[datetime]],
     kernels_path: str,
     body: str = "EARTH",
     source_planetographic_frame: str = "ITRF93",
@@ -200,14 +241,18 @@ def get_moon_datas_llhs(
     target_frame: str = "MOON_ME",
     angular_frame: str = "ITRF93",
     intercept_ellipsoid: bool = True,
+    ignore_bodvrd: bool = True,
 ) -> List[MoonData]:
     """Calculation of needed Moon data from SPICE toolbox, without using intermediate custom kernels.
     Accepts planetographic coordinates, that will be internally transformed into rectangular ones.
 
-    llhs: list of tuple of 3 floats
+    Parameters
+    ----------
+    llhs : list of tuple of 3 floats
         Observer geometrical positions in decimal degrees and km.
     dts : list of str | list of datetime
-        Times at which the lunar data will be calculated.
+        Times at which the lunar data will be calculated. Must have the same length
+        as `llhs`.
         If they are str, they must be in a valid UTC format allowed by SPICE, such as
         %Y-%m-%d %H:%M:%S.
         If they are datetimes they must be timezone aware, or they will be understood
@@ -222,7 +267,7 @@ def get_moon_datas_llhs(
         Name of the frame the rectangular coordinates that reference the body will be.
     target_frame : str
         Name of the MOON frame which the location point will be referencing.
-    angular : str
+    angular_frame : str
         Name of the EARTH frame which the calculated zenith and azimuth point will be referencing.
     intercept_ellipsoid: bool
         Controls how the observer selenographic latitude and longitude are defined.
@@ -231,29 +276,43 @@ def get_moon_datas_llhs(
         ellipsoid (SPICE "INTERCEPT/ELLIPSOID" behavior).
         If False, they correspond to the angular direction of the observer as seen
         from the Moon center, without intersecting the lunar surface.
+    ignore_bodvrd : bool
+        Ignore the SPICE function bodvrd for the calculation of the Moon's radii and use
+        `spicedmoon` default lunar radii values, which are more accurate. True by default.
+
+    Raises
+    ------
+    ValueError
+        If `llhs` and `dts` have different lengths.
+
     Returns
     -------
     list of MoonData
         List of the calculated MoonDatas
     """
+    _warn_if_not_lunar_target(target_frame)
+    if len(llhs) != len(dts):
+        raise ValueError("`llhs` and `dts` must have the same length")
+    if not llhs:
+        return []
+    utc_times = dt_to_str(dts)
     kernels = BASIC_KERNELS + MOON_KERNELS
     for kernel in kernels:
         k_path = os.path.join(kernels_path, kernel)
         furnsh_safer(k_path)
-    ets = spice.str2et(dts)
+    ets = spice.str2et(utc_times)
     xyzs = [
-        to_rectangular_multiple(
-            [llh], body, [et], source_planetographic_frame, source_rectangular_frame
-        )[0]
+        _to_rectangular_multiple([llh], body, [et], source_planetographic_frame, source_rectangular_frame)[0]
         for llh, et in zip(llhs, ets)
     ]
     mds = _get_moon_datas_xyzs(
         xyzs,
-        dts,
+        utc_times,
         source_rectangular_frame,
         target_frame,
         angular_frame,
         intercept_ellipsoid,
+        ignore_bodvrd,
     )
     spice.kclear()
     return mds

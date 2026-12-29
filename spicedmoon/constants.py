@@ -1,6 +1,7 @@
 """
 Constants used in different `spicedmoon` submodules.
 """
+
 CUSTOM_KERNEL_NAME = "custom.bsp"
 MOON_ID_CODE = 301
 BASIC_KERNELS = [
@@ -20,3 +21,5 @@ DEFAULT_OBSERVER_FRAME = "Observer_LOCAL_LEVEL"
 DEFAULT_OBSERVER_ZENITH_NAME = "EARTH"
 MOON_EQ_RAD = 1738.1
 MOON_POL_RAD = 1736
+EARTH_EQ_RAD = 6378.1366
+EARTH_POL_RAD = 6356.7519
