@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 [//]: # "## [unreleased] - yyyy-mm-dd"
 
+## [1.1.2] - 2026-12-30
+
+### Changed
+- `to_rectangular_multiple` and `to_planetographic_multiple` now take `times` as
+  `Union[List[str], List[datetime]]` instead of raw `ets`, converting them to SPICE
+  ephemeris times internally so callers no longer need to handle SPICE time values.
+
 ## [1.1.1] - 2026-12-29
 
 ### Added
@@ -124,7 +131,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 Initial version that serves as the baseline for tracking changes in the change log.
 
 
-[unreleased]: https://github.com/LIME-ESA/spicedmoon/compare/v1.1.1...HEAD
+[unreleased]: https://github.com/LIME-ESA/spicedmoon/compare/v1.1.2...HEAD
+[1.1.2]: https://github.com/LIME-ESA/spicedmoon/compare/v1.1.1...v1.1.2
 [1.1.1]: https://github.com/LIME-ESA/spicedmoon/compare/v1.1.0...v1.1.1
 [1.1.0]: https://github.com/LIME-ESA/spicedmoon/compare/v1.0.13...v1.1.0
 [1.0.13]: https://github.com/LIME-ESA/spicedmoon/releases/tag/v1.0.13
