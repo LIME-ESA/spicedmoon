@@ -9,7 +9,7 @@ from typing import List, Tuple, Union
 import numpy as np
 import spiceypy as spice
 
-from .basics import dt_to_str, furnsh_safer, get_radii, is_lunar_frame
+from .basics import furnsh_safer, get_radii, is_lunar_frame, times_to_ets
 from .constants import BASIC_KERNELS, MOON_KERNELS
 
 
@@ -362,8 +362,8 @@ def to_rectangular_multiple(
         same length as the positions list.
         If they are str, they must be in a valid UTC format allowed by SPICE, such as
         %Y-%m-%d %H:%M:%S.
-        If they are datetimes they must be timezone aware, or they will be understood
-        as computer local time.
+        If they are datetimes, timezone-aware values are converted to UTC, and
+        timezone-naive values are assumed to be UTC.
     kernels_path : str
         Path where the SPICE kernels are stored.
     source_frame : str
@@ -388,8 +388,7 @@ def to_rectangular_multiple(
         return []
     _load_kernels(kernels_path)
     try:
-        utc_times = dt_to_str(times)
-        ets = spice.str2et(utc_times)
+        ets = times_to_ets(times)
         return _to_rectangular_multiple(latlonheights, body, ets, source_frame, target_frame, ignore_bodvrd)
     finally:
         spice.kclear()
@@ -420,8 +419,8 @@ def to_planetographic_multiple(
         same length as the positions list.
         If they are str, they must be in a valid UTC format allowed by SPICE, such as
         %Y-%m-%d %H:%M:%S.
-        If they are datetimes they must be timezone aware, or they will be understood
-        as computer local time.
+        If they are datetimes, timezone-aware values are converted to UTC, and
+        timezone-naive values are assumed to be UTC.
     kernels_path : str
         Path where the SPICE kernels are stored.
     source_frame : str
@@ -449,8 +448,7 @@ def to_planetographic_multiple(
         return []
     _load_kernels(kernels_path)
     try:
-        utc_times = dt_to_str(times)
-        ets = spice.str2et(utc_times)
+        ets = times_to_ets(times)
         return _to_planetographic_multiple(xyz_list, body, ets, source_frame, target_frame, ignore_bodvrd)
     finally:
         spice.kclear()

@@ -56,7 +56,9 @@ def dt_to_str(dts: Union[List[datetime], List[str]]) -> List[str]:
     Parameters
     ----------
     dts: list of datetimes | list of str
-        List of datetimes that will be converted to `str`. They must be timezone aware.
+        List of datetimes that will be converted to `str`. Timezone-aware datetimes
+        are converted to UTC; timezone-naive datetimes are assumed to be UTC.
+        Sub-second precision (microseconds) is preserved when present.
         A list of already `str` can be given instead, and it will be returned without
         change.
 
@@ -68,13 +70,52 @@ def dt_to_str(dts: Union[List[datetime], List[str]]) -> List[str]:
     utc_times = []
     for dt in dts:
         if isinstance(dt, datetime):
-            if not _is_dt_tz_aware(dt):
-                warnings.warn("Using timezone-naive datetime object", RuntimeWarning)
-            dt_utc = dt.astimezone(timezone.utc)
-            utc_times.append(dt_utc.strftime("%Y-%m-%d %H:%M:%S"))
+            dt_utc = _dt_to_utc_naive(dt)
+            utc_time = dt_utc.strftime("%Y-%m-%d %H:%M:%S")
+            if dt_utc.microsecond:
+                utc_time += f".{dt_utc.microsecond:06d}"
+            utc_times.append(utc_time)
         else:
             utc_times.append(dt)
     return utc_times
+
+
+def _dt_to_utc_naive(dt: datetime) -> datetime:
+    """Convert a datetime to UTC, assuming UTC for timezone-naive values."""
+    if _is_dt_tz_aware(dt):
+        return dt.astimezone(timezone.utc).replace(tzinfo=None)
+    warnings.warn(
+        "Using timezone-naive datetime object; assuming UTC",
+        RuntimeWarning,
+        stacklevel=3,
+    )
+    return dt
+
+
+def times_to_ets(times: Union[List[str], List[datetime]]) -> List[float]:
+    """Convert a list of `str` or `datetime` timestamps to SPICE ephemeris times.
+
+    Parameters
+    ----------
+    times : list of str | list of datetime
+        Timestamps to convert.
+        If they are str, they must be in a valid UTC format allowed by SPICE, such as
+        %Y-%m-%d %H:%M:%S.
+        If they are datetime, timezone-aware values are converted to UTC and
+        timezone-naive values are assumed to be UTC. Microseconds are preserved.
+
+    Returns
+    -------
+    ets : list of float
+        SPICE ephemeris times (TDB seconds past J2000).
+    """
+    ets = []
+    for t in times:
+        if isinstance(t, datetime):
+            ets.append(spice.datetime2et(_dt_to_utc_naive(t)))
+        else:
+            ets.append(spice.str2et(t))
+    return ets
 
 
 def get_radii_moon(ignore_bodvrd: bool = True) -> Tuple[float, float]:
