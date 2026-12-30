@@ -1,6 +1,7 @@
 """
 Calculate lunar geometries for a  point already existing in an extra custom kernel file.
 """
+
 import os
 from datetime import datetime
 from typing import List, Union
@@ -8,8 +9,8 @@ from typing import List, Union
 import spiceypy as spice
 
 from ..basics import dt_to_str, furnsh_safer
-from ..custombody.core import get_moon_data_body_ellipsoid
 from ..constants import BASIC_KERNELS, MOON_KERNELS
+from ..custombody.core import get_moon_data_body_ellipsoid
 from ..types import MoonData
 
 
@@ -34,8 +35,8 @@ def get_moon_datas_from_extra_kernels(
         Times at which the lunar data will be calculated.
         If they are str, they must be in a valid UTC format allowed by SPICE, such as
         %Y-%m-%d %H:%M:%S.
-        If they are datetimes they must be timezone aware, or they will be understood
-        as computer local time.
+        If they are datetimes, timezone-aware values are converted to UTC, and
+        timezone-naive values are assumed to be UTC.
     kernels_path : str
         Path where the SPICE kernels are stored
     extra_kernels : list of str

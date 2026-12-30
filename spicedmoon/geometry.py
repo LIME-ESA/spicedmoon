@@ -11,7 +11,7 @@ import numpy as np
 import spiceypy as spice
 
 from .angular import get_phase_sign, get_zn_az
-from .basics import dt_to_str, furnsh_safer, get_radii_moon, is_lunar_frame
+from .basics import furnsh_safer, get_radii_moon, is_lunar_frame, times_to_ets
 from .constants import BASIC_KERNELS, MOON_KERNELS
 from .coordinates import (
     _to_planetographic_multiple,
@@ -129,21 +129,19 @@ def _get_moon_data_xyzs(
 
 def _get_moon_datas_xyzs(
     xyzs: List[Tuple[float, float, float]],
-    dts: Union[List[str], List[datetime]],
+    ets: List[float],
     source_frame: str,
     target_frame: str,
     angular_frame: str,
     intercept_ellipsoid: bool,
     ignore_bodvrd: bool,
 ) -> List[MoonData]:
-    utc_times = dt_to_str(dts)
-    if len(xyzs) != len(utc_times):
-        raise ValueError("`xyzs` and `dts` must have the same length")
+    if len(xyzs) != len(ets):
+        raise ValueError("`xyzs` and `ets` must have the same length")
     if not xyzs:
         return []
     mds = []
-    for xyz, dt in zip(xyzs, utc_times):
-        et = spice.str2et(dt)
+    for xyz, et in zip(xyzs, ets):
         md = _get_moon_data_xyzs(
             xyz,
             et,
@@ -178,8 +176,8 @@ def get_moon_datas_xyzs(
         as `xyzs`.
         If they are str, they must be in a valid UTC format allowed by SPICE, such as
         %Y-%m-%d %H:%M:%S.
-        If they are datetimes they must be timezone aware, or they will be understood
-        as computer local time.
+        If they are datetimes, timezone-aware values are converted to UTC, and
+        timezone-naive values are assumed to be UTC.
     kernels_path : str
         Path where the SPICE kernels are stored
     source_frame : str
@@ -218,9 +216,10 @@ def get_moon_datas_xyzs(
     for kernel in kernels:
         k_path = os.path.join(kernels_path, kernel)
         furnsh_safer(k_path)
+    ets = times_to_ets(dts)
     mds = _get_moon_datas_xyzs(
         xyzs,
-        dts,
+        ets,
         source_frame,
         target_frame,
         angular_frame,
@@ -255,8 +254,8 @@ def get_moon_datas_llhs(
         as `llhs`.
         If they are str, they must be in a valid UTC format allowed by SPICE, such as
         %Y-%m-%d %H:%M:%S.
-        If they are datetimes they must be timezone aware, or they will be understood
-        as computer local time.
+        If they are datetimes, timezone-aware values are converted to UTC, and
+        timezone-naive values are assumed to be UTC.
     kernels_path : str
         Path where the SPICE kernels are stored
     body: str
@@ -295,19 +294,15 @@ def get_moon_datas_llhs(
         raise ValueError("`llhs` and `dts` must have the same length")
     if not llhs:
         return []
-    utc_times = dt_to_str(dts)
     kernels = BASIC_KERNELS + MOON_KERNELS
     for kernel in kernels:
         k_path = os.path.join(kernels_path, kernel)
         furnsh_safer(k_path)
-    ets = spice.str2et(utc_times)
-    xyzs = [
-        _to_rectangular_multiple([llh], body, [et], source_planetographic_frame, source_rectangular_frame)[0]
-        for llh, et in zip(llhs, ets)
-    ]
+    ets = times_to_ets(dts)
+    xyzs = _to_rectangular_multiple(llhs, body, ets, source_planetographic_frame, source_rectangular_frame)
     mds = _get_moon_datas_xyzs(
         xyzs,
-        utc_times,
+        ets,
         source_rectangular_frame,
         target_frame,
         angular_frame,

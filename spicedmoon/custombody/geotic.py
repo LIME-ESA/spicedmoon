@@ -157,8 +157,8 @@ def get_moon_datas(
         Times at which the lunar data will be calculated.
         If they are str, they must be in a valid UTC format allowed by SPICE, such as
         %Y-%m-%d %H:%M:%S.
-        If they are datetimes they must be timezone aware, or they will be understood
-        as computer local time.
+        If they are datetimes, timezone-aware values are converted to UTC, and
+        timezone-naive values are assumed to be UTC.
     kernels_path : str
         Path where the SPICE kernels are stored
     correct_zenith_azimuth : bool
