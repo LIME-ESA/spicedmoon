@@ -3,12 +3,13 @@ Switch between planetographic and rectangular coordinates.
 """
 
 import os
-from typing import List, Tuple
+from datetime import datetime
+from typing import List, Tuple, Union
 
 import numpy as np
 import spiceypy as spice
 
-from .basics import furnsh_safer, get_radii, is_lunar_frame
+from .basics import dt_to_str, furnsh_safer, get_radii, is_lunar_frame
 from .constants import BASIC_KERNELS, MOON_KERNELS
 
 
@@ -17,9 +18,9 @@ def _load_kernels(kernels_path: str) -> None:
         furnsh_safer(os.path.join(kernels_path, kernel))
 
 
-def _validate_same_lengths(positions, ets) -> None:
-    if len(positions) != len(ets):
-        raise ValueError("`positions` and `ets` must have the same length")
+def _validate_same_lengths(positions, times) -> None:
+    if len(positions) != len(times):
+        raise ValueError("`positions` and `times` must have the same length")
 
 
 def _to_rectangular_same_frame(
@@ -336,7 +337,7 @@ def to_planetographic_same_frame(
 def to_rectangular_multiple(
     latlonheights: List[Tuple[float, float, float]],
     body: str,
-    ets: List[float],
+    times: Union[List[str], List[datetime]],
     kernels_path: str,
     source_frame: str = "IAU_EARTH",
     target_frame: str = "J2000",
@@ -356,9 +357,13 @@ def to_rectangular_multiple(
         - hhh: Height (distance to surface) in kilometers
     body : str
         Name of the standard body the coordinates system references.
-    ets : list of float
+    times : list of str | list of datetime
         Timestamps at which the positions coordinates are being changed. Must have the
         same length as the positions list.
+        If they are str, they must be in a valid UTC format allowed by SPICE, such as
+        %Y-%m-%d %H:%M:%S.
+        If they are datetimes they must be timezone aware, or they will be understood
+        as computer local time.
     kernels_path : str
         Path where the SPICE kernels are stored.
     source_frame : str
@@ -371,18 +376,20 @@ def to_rectangular_multiple(
     Raises
     ------
     ValueError
-        If the positions list and `ets` have different lengths.
+        If the positions list and `times` have different lengths.
 
     Returns
     -------
     pos : list of list of float
         Each inner list has 3 values: The rectangular coordinates in kilometers.
     """
-    _validate_same_lengths(latlonheights, ets)
+    _validate_same_lengths(latlonheights, times)
     if not latlonheights:
         return []
     _load_kernels(kernels_path)
     try:
+        utc_times = dt_to_str(times)
+        ets = spice.str2et(utc_times)
         return _to_rectangular_multiple(latlonheights, body, ets, source_frame, target_frame, ignore_bodvrd)
     finally:
         spice.kclear()
@@ -391,7 +398,7 @@ def to_rectangular_multiple(
 def to_planetographic_multiple(
     xyz_list: List[Tuple[float, float, float]],
     body: str,
-    ets: List[float],
+    times: Union[List[str], List[datetime]],
     kernels_path: str,
     source_frame: str = "J2000",
     target_frame: str = "IAU_EARTH",
@@ -408,9 +415,13 @@ def to_planetographic_multiple(
         Each tuple has 3 float values, corresponding to the x, y and z coordinates in kilometers.
     body : str
         Name of the standard body the coordinates system references.
-    ets : list of float
+    times : list of str | list of datetime
         Timestamps at which the positions coordinates are being changed. Must have the
         same length as the positions list.
+        If they are str, they must be in a valid UTC format allowed by SPICE, such as
+        %Y-%m-%d %H:%M:%S.
+        If they are datetimes they must be timezone aware, or they will be understood
+        as computer local time.
     kernels_path : str
         Path where the SPICE kernels are stored.
     source_frame : str
@@ -423,7 +434,7 @@ def to_planetographic_multiple(
     Raises
     ------
     ValueError
-        If the positions list and `ets` have different lengths.
+        If the positions list and `times` have different lengths.
 
     Returns
     -------
@@ -433,11 +444,13 @@ def to_planetographic_multiple(
         - lon: Longitude in decimal degrees
         - hhh: Height (distance to surface) in kilometers
     """
-    _validate_same_lengths(xyz_list, ets)
+    _validate_same_lengths(xyz_list, times)
     if not xyz_list:
         return []
     _load_kernels(kernels_path)
     try:
+        utc_times = dt_to_str(times)
+        ets = spice.str2et(utc_times)
         return _to_planetographic_multiple(xyz_list, body, ets, source_frame, target_frame, ignore_bodvrd)
     finally:
         spice.kclear()
