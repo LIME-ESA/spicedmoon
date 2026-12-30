@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 [//]: # "## [unreleased] - yyyy-mm-dd"
 
+## [1.1.3] - 2026-12-30
+
+### Changed
+
+- `datetime` inputs are now converted to SPICE ephemeris times with `spiceypy.datetime2et`
+  (and fractional seconds in `dt_to_str`), preserving microsecond precision instead of
+  truncating to whole seconds.
+- Timezone-naive `datetime` inputs are now interpreted as UTC instead of the system
+  local timezone across the package.
+
 ## [1.1.2] - 2026-12-30
 
 ### Changed
@@ -131,7 +141,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 Initial version that serves as the baseline for tracking changes in the change log.
 
 
-[unreleased]: https://github.com/LIME-ESA/spicedmoon/compare/v1.1.2...HEAD
+[unreleased]: https://github.com/LIME-ESA/spicedmoon/compare/v1.1.3...HEAD
+[1.1.3]: https://github.com/LIME-ESA/spicedmoon/compare/v1.1.2...v1.1.3
 [1.1.2]: https://github.com/LIME-ESA/spicedmoon/compare/v1.1.1...v1.1.2
 [1.1.1]: https://github.com/LIME-ESA/spicedmoon/compare/v1.1.0...v1.1.1
 [1.1.0]: https://github.com/LIME-ESA/spicedmoon/compare/v1.0.13...v1.1.0
